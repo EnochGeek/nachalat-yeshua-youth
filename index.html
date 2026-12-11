@@ -4050,7 +4050,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
         <div id="budgetStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="budgetTableWrap" class="month-split-wrap budget-table-wrap"><table class="month-table budget-month-table">
-          <colgroup><col style="width:8%"/><col style="width:15%"/><col style="width:13%"/><col style="width:12%"/><col style="width:16%"/><col style="width:12%"/><col style="width:13%"/><col style="width:11%"/></colgroup>
+          <colgroup><col style="width:9%"/><col style="width:18%"/><col style="width:14%"/><col style="width:13%"/><col style="width:19%"/><col style="width:14%"/><col style="width:13%"/></colgroup>
           <thead><tr>
             <th><span class="th-topic">תאריך</span></th>
             <th><span class="th-topic">אירוע</span></th>
@@ -4058,7 +4058,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <th class="th-center"><span class="th-topic">הוצאה מיוחדת</span></th>
             <th class="th-center"><span class="th-topic">פירוט הוצאה מיוחדת</span><span class="th-sub">(על מה ההוצאה)</span></th>
             <th class="th-center"><span class="th-topic">השתתפות עצמית</span><span class="th-sub is-income">(הכנסה)</span></th>
-            <th><span class="th-topic">סטטוס</span></th>
             <th><span class="th-topic">סה״כ נטו</span></th>
           </tr></thead><tbody>${(() => {
           const evList = filtered.map(x => x.e);
@@ -4070,18 +4069,10 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const spNoteId = `sp_note_in_${e.row}`;
           const copId = `cop_in_${e.row}`;
           const mShort = (MONTHS_META.find(x => x.name === e.month) || {}).short || e.month;
-          let st = `<span style="color:var(--ink-faint);font-size:.76rem">מוקצה ${fmtILS(m.estOngoing)}</span>`;
-          if (m.hasActual) {
-            st = m.isReg
-              ? (m.diffOngoing >= 0 ? `<span class="tag tag-ok">בפועל · +${fmtILS(m.diffOngoing)}</span>` : `<span class="tag tag-danger">בפועל · -${fmtILS(Math.abs(m.diffOngoing))}</span>`)
-              : `<span class="tag tag-ok">בפועל</span>`;
-          } else if (e.isPast && m.estOngoing > 0) {
-            st = `<span class="tag tag-warn">לעדכן בפועל</span>`;
-          }
           const evCls = eventColorClass(e);
           const pm = parMeta[idx];
           const { isMonthFirst, isMonthLast, spanReachesEnd } = getMonthGroupFlags(evList, idx, pm);
-          if (isMonthFirst) rows.push(renderMonthHeaderRow(evList, idx, 8));
+          if (isMonthFirst) rows.push(renderMonthHeaderRow(evList, idx, 7));
           const parRowCls = pm.isGrouped ? (pm.isLastInGroup ? 'par-sub' : (pm.isFirstInGroup ? 'par-head' : 'par-head par-sub')) : '';
           const grpCls = `${isMonthFirst ? 'grp-first' : ''} ${isMonthLast ? 'grp-last' : ''}`;
           const dateCellHtml = !pm.isGrouped
@@ -4116,7 +4107,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                 <button class="inline-save" type="button" onclick="saveInlineCopay(${e.row},'${copId}')">✓</button>
               </div>
             </td>
-            <td style="white-space:nowrap">${st}</td>
             <td class="num" style="white-space:nowrap">
               ${m.hasActual || ((m.special > 0 || m.copay > 0) && m.estOngoing === 0)
                 ? `<span class="${m.effectiveTotal < 0 ? 'money-in' : 'money-act'}">${fmtILS(m.effectiveTotal)}</span>`
@@ -4124,7 +4114,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             </td>
           </tr>`);
         });
-        rows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
+        rows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="7"></td></tr>');
         return rows.join(''); })()}</tbody><tfoot>
           <tr>
             <td colspan="2">סה״כ נטו (${filtered.length})</td>
@@ -4132,7 +4122,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <td class="num"><span class="money-sp">${fmtILS(sumSpecial)}</span></td>
             <td style="color:var(--ink-faint);font-size:.75rem">—</td>
             <td class="num"><span class="money-in">${sumTotalCopay > 0 ? '-' + fmtILS(sumTotalCopay) : '0 ₪'}</span></td>
-            <td>${completed.length ? (netVar >= 0 ? `<span class="tag tag-ok">+${fmtILS(netVar)}</span>` : `<span class="tag tag-danger">-${fmtILS(Math.abs(netVar))}</span>`) : '—'}</td>
             <td class="num"><div class="foot-stack"><span class="foot-sub">מוקצה נטו: ${fmtILS(sumAllocTotal)}</span><span class="foot-main">בפועל נטו: ${fmtILS(sumActTotal)}</span></div></td>
           </tr>
         </tfoot></table></div>`;

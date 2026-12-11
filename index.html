@@ -2238,10 +2238,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const isReg = isRegularOngoingEvent(ev);
       const rawOn = Number(ev.ongoingNum || 0);
       const rawOther = Number(ev.otherNum || 0);
+      const rawCopay = Number(ev.copayNum || 0);
       const rowIsIncome = isIncomeRow(ev);
 
-      const special = ov.special !== undefined ? Number(ov.special) : (rowIsIncome ? 0 : rawOther);
-      const copay = ov.copay !== undefined ? Number(ov.copay) : (rowIsIncome ? rawOther : 0);
+      const special = ov.special !== undefined ? Number(ov.special) : ((rowIsIncome && rawCopay === 0) ? 0 : rawOther);
+      const copay = ov.copay !== undefined ? Number(ov.copay) : (rawCopay > 0 ? rawCopay : (rowIsIncome ? rawOther : 0));
 
       let estOngoing = 0;
       if (ov.estOngoing !== undefined) estOngoing = Number(ov.estOngoing);
@@ -2325,44 +2326,28 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         }
       }
 
-      // Special expense & copay income sync (kept cleanly separated and synchronized)
+      // Special expense & copay income sync (separate columns in Sheets + Apps Script)
       if (patch.special !== undefined) {
         const sp = Math.max(0, Number(patch.special) || 0);
         ov.special = sp;
-        const curCopay = patch.copay !== undefined ? Math.max(0, Number(patch.copay) || 0) : (ov.copay !== undefined ? ov.copay : (isIncomeRow(ev) ? ev.otherNum : 0));
-        if (sp > 0) {
-          dataPatch.otherRaw = String(sp);
-          dataPatch.otherNum = sp;
-          if (isIncomeRow({ classification: dataPatch.classification ?? ev.classification, otherRaw: '' })) {
-            dataPatch.classification = '';
-          }
-          sheetPayload.otherRaw = String(sp);
-          if (dataPatch.classification !== undefined) sheetPayload.classification = dataPatch.classification;
-        } else if (curCopay === 0) {
-          dataPatch.otherRaw = '';
-          dataPatch.otherNum = 0;
-          sheetPayload.otherRaw = '';
+        dataPatch.otherRaw = sp > 0 ? String(sp) : '';
+        dataPatch.otherNum = sp;
+        sheetPayload.otherRaw = dataPatch.otherRaw;
+        if (sp > 0 && isIncomeRow({ classification: dataPatch.classification ?? ev.classification, otherRaw: '' })) {
+          dataPatch.classification = '';
+          sheetPayload.classification = '';
         }
       }
 
       if (patch.copay !== undefined) {
         const cp = Math.max(0, Number(patch.copay) || 0);
         ov.copay = cp;
-        const curSp = ov.special !== undefined ? ov.special : (isIncomeRow(ev) ? 0 : ev.otherNum);
-        if (cp > 0 && curSp === 0) {
-          dataPatch.otherRaw = String(cp);
-          dataPatch.otherNum = cp;
-          dataPatch.classification = 'השתתפות עצמית';
-          sheetPayload.otherRaw = String(cp);
-          sheetPayload.classification = 'השתתפות עצמית';
-        } else if (cp === 0 && curSp === 0) {
-          dataPatch.otherRaw = '';
-          dataPatch.otherNum = 0;
-          if (String(dataPatch.classification ?? ev.classification).includes('השתתפות עצמית')) {
-            dataPatch.classification = '';
-            sheetPayload.classification = '';
-          }
-          sheetPayload.otherRaw = '';
+        dataPatch.copayRaw = cp > 0 ? String(cp) : '';
+        dataPatch.copayNum = cp;
+        sheetPayload.copayRaw = dataPatch.copayRaw;
+        if (String(dataPatch.classification ?? ev.classification).includes('השתתפות עצמית')) {
+          dataPatch.classification = '';
+          sheetPayload.classification = '';
         }
       }
 
@@ -2581,6 +2566,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         food: e.food || '', dishes: e.dishes || '', helpers: e.helpers || '', birthday: e.birthday || '',
         ongoingRaw: e.ongoingRaw || '', ongoingNum: e.ongoingNum || 0,
         otherRaw: e.otherRaw || '', otherNum: e.otherNum || 0,
+        copayRaw: e.copayRaw || '', copayNum: e.copayNum || 0,
         classification: e.classification || '', notes: e.notes || ''
       }));
       state.events = enrichEvents(combined, true);

@@ -1146,10 +1146,12 @@
       margin-bottom: -1px;
       pointer-events: none;
     }
-    .budget-table-wrap {
+    .budget-table-wrap,
+    .schedule-table-wrap {
       overflow-x: clip;
     }
-    .budget-month-table thead th {
+    .budget-month-table thead th,
+    .schedule-month-table thead th {
       position: sticky;
       top: 64px;
       z-index: 30;
@@ -1160,7 +1162,8 @@
       border-bottom: 2px solid color-mix(in srgb, var(--accent) 36%, var(--border-strong));
       transition: border-radius 0.18s var(--spring), box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    html[data-theme="dark"] .budget-month-table thead th {
+    html[data-theme="dark"] .budget-month-table thead th,
+    html[data-theme="dark"] .schedule-month-table thead th {
       background: linear-gradient(180deg, #2B2F3B 0%, #232630 100%);
       border-top-color: color-mix(in srgb, var(--accent) 28%, var(--border-strong));
       border-bottom-color: color-mix(in srgb, var(--accent) 44%, var(--border-strong));
@@ -1191,18 +1194,22 @@
     .budget-month-table thead .th-sub.is-income {
       color: var(--ok);
     }
-    .budget-table-wrap.is-stuck .budget-month-table thead th {
+    .budget-table-wrap.is-stuck .budget-month-table thead th,
+    .schedule-table-wrap.is-stuck .schedule-month-table thead th {
       border-top-color: transparent;
       box-shadow: 0 7px 16px -6px rgba(0, 0, 0, 0.14);
     }
-    html[data-theme="dark"] .budget-table-wrap.is-stuck .budget-month-table thead th {
+    html[data-theme="dark"] .budget-table-wrap.is-stuck .budget-month-table thead th,
+    html[data-theme="dark"] .schedule-table-wrap.is-stuck .schedule-month-table thead th {
       box-shadow: 0 9px 20px -6px rgba(0, 0, 0, 0.58);
     }
-    .budget-table-wrap.is-stuck .budget-month-table thead th:first-child {
+    .budget-table-wrap.is-stuck .budget-month-table thead th:first-child,
+    .schedule-table-wrap.is-stuck .schedule-month-table thead th:first-child {
       border-start-start-radius: 0;
       border-end-start-radius: 14px;
     }
-    .budget-table-wrap.is-stuck .budget-month-table thead th:last-child {
+    .budget-table-wrap.is-stuck .budget-month-table thead th:last-child,
+    .schedule-table-wrap.is-stuck .schedule-month-table thead th:last-child {
       border-start-end-radius: 0;
       border-end-end-radius: 14px;
     }
@@ -1227,7 +1234,8 @@
     @media (max-width: 859px) {
       body { padding-top: 126px; }
       .container { padding-bottom: 76px; }
-      .budget-month-table thead th { top: 124px; }
+      .budget-month-table thead th,
+      .schedule-month-table thead th { top: 124px; }
     }
     @media (max-width: 639px) {
       .topbar-inner { height: 56px; padding: 0 10px; gap: 6px; }
@@ -2872,6 +2880,18 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       $('#appContent').innerHTML = html;
       const si = $('#searchInput');
       if (si) si.addEventListener('input', e => { state.search = e.target.value; renderAll(); const n = $('#searchInput'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+      if (window._scheduleStickyObs) {
+        window._scheduleStickyObs.disconnect();
+        window._scheduleStickyObs = null;
+      }
+      const sSent = $('#scheduleStickySentinel');
+      const sWrap = $('#scheduleTableWrap');
+      if (sSent && sWrap && 'IntersectionObserver' in window) {
+        window._scheduleStickyObs = new IntersectionObserver(([entry]) => {
+          sWrap.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < 65);
+        }, { rootMargin: '-65px 0px 0px 0px', threshold: 0 });
+        window._scheduleStickyObs.observe(sSent);
+      }
     }
 
     function buildTableHtml(items, next) {
@@ -2943,7 +2963,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       });
       bodyRows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
 
-      return `<div class="month-split-wrap"><table class="month-table">
+      return `<div id="scheduleStickySentinel" class="budget-sticky-sentinel"></div>
+        <div id="scheduleTableWrap" class="month-split-wrap schedule-table-wrap"><table class="month-table schedule-month-table">
         <colgroup><col style="width:10%"/><col style="width:18%"/><col style="width:9%"/><col style="width:16%"/><col style="width:12%"/><col style="width:12%"/><col style="width:11%"/><col style="width:12%"/></colgroup>
         <thead><tr>
           <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>

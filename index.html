@@ -1034,10 +1034,19 @@
       transition: all 0.18s var(--spring);
     }
     .month-table tbody tr.ev-finale .inline-money input { background: var(--surface); }
-    .inline-money input:focus {
+    .inline-money input:focus, .inline-text input:focus {
       background: var(--surface); border-color: var(--accent); outline: none;
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
     }
+    .inline-text { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 195px; }
+    .inline-text input {
+      flex: 1 1 80px; width: 100%; min-width: 0; height: 29px; padding: 0 8px; border-radius: 10px;
+      border: 0.5px solid var(--border-strong); background: var(--surface-subtle);
+      font-size: 0.77rem; font-weight: 500; text-align: right; color: var(--ink);
+      transition: all 0.18s var(--spring);
+    }
+    .inline-text input::placeholder { color: var(--ink-faint); font-size: 0.73rem; }
+    .month-table tbody tr.ev-finale .inline-text input { background: var(--surface); }
     .inline-save {
       height: 29px; min-width: 26px; padding: 0 7px; border-radius: var(--pill);
       border: 0.5px solid var(--border); flex-shrink: 0;
@@ -1048,6 +1057,7 @@
     .inline-save:active { transform: scale(0.92); }
     @media (max-width: 1120px) {
       .inline-money input { width: 66px; font-size: 0.75rem; padding: 0 4px; }
+      .inline-text input { font-size: 0.72rem; padding: 0 6px; }
       .inline-save { min-width: 24px; padding: 0 6px; }
     }
 
@@ -2397,6 +2407,15 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const val = raw === '' ? 0 : parseMoney(raw);
       await applyEventPatch(rowNum, { special: val }, {
         toastMsg: val > 0 ? `עודכנה הוצאה מיוחדת: ${fmtILS(val)} · סונכרן בכל הלשוניות` : 'הוצאה מיוחדת נוקתה · סונכרן בכל הלשוניות'
+      });
+    };
+
+    window.saveInlineSpecialNote = async function(rowNum, inputId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const val = String(inp.value || '').trim();
+      await applyEventPatch(rowNum, { classification: val }, {
+        toastMsg: val ? `עודכן פירוט הוצאה מיוחדת · סונכרן בכל הלשוניות` : 'פירוט הוצאה מיוחדת נוקה · סונכרן בכל הלשוניות'
       });
     };
 
@@ -4031,12 +4050,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
         <div id="budgetStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="budgetTableWrap" class="month-split-wrap budget-table-wrap"><table class="month-table budget-month-table">
-          <colgroup><col style="width:10%"/><col style="width:18%"/><col style="width:15%"/><col style="width:14%"/><col style="width:15%"/><col style="width:16%"/><col style="width:12%"/></colgroup>
+          <colgroup><col style="width:8%"/><col style="width:15%"/><col style="width:13%"/><col style="width:12%"/><col style="width:16%"/><col style="width:12%"/><col style="width:13%"/><col style="width:11%"/></colgroup>
           <thead><tr>
             <th><span class="th-topic">תאריך</span></th>
             <th><span class="th-topic">אירוע</span></th>
             <th class="th-center"><span class="th-topic">הוצאה שוטפת</span><span class="th-sub">(בפועל / משוער)</span></th>
             <th class="th-center"><span class="th-topic">הוצאה מיוחדת</span></th>
+            <th class="th-center"><span class="th-topic">פירוט הוצאה מיוחדת</span><span class="th-sub">(על מה ההוצאה)</span></th>
             <th class="th-center"><span class="th-topic">השתתפות עצמית</span><span class="th-sub is-income">(הכנסה)</span></th>
             <th><span class="th-topic">סטטוס</span></th>
             <th><span class="th-topic">סה״כ נטו</span></th>
@@ -4047,6 +4067,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           filtered.forEach(({ e, m }, idx) => {
           const inpId = `act_in_${e.row}`;
           const spId = `sp_in_${e.row}`;
+          const spNoteId = `sp_note_in_${e.row}`;
           const copId = `cop_in_${e.row}`;
           const mShort = (MONTHS_META.find(x => x.name === e.month) || {}).short || e.month;
           let st = `<span style="color:var(--ink-faint);font-size:.76rem">מוקצה ${fmtILS(m.estOngoing)}</span>`;
@@ -4060,7 +4081,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const evCls = eventColorClass(e);
           const pm = parMeta[idx];
           const { isMonthFirst, isMonthLast, spanReachesEnd } = getMonthGroupFlags(evList, idx, pm);
-          if (isMonthFirst) rows.push(renderMonthHeaderRow(evList, idx, 7));
+          if (isMonthFirst) rows.push(renderMonthHeaderRow(evList, idx, 8));
           const parRowCls = pm.isGrouped ? (pm.isLastInGroup ? 'par-sub' : (pm.isFirstInGroup ? 'par-head' : 'par-head par-sub')) : '';
           const grpCls = `${isMonthFirst ? 'grp-first' : ''} ${isMonthLast ? 'grp-last' : ''}`;
           const dateCellHtml = !pm.isGrouped
@@ -4084,6 +4105,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               </div>
             </td>
             <td onclick="event.stopPropagation()">
+              <div class="inline-text">
+                <input id="${spNoteId}" type="text" value="${esc(e.classification || '')}" placeholder="למשל: ציוד / כיבוד..." style="${e.classification ? 'border-color:var(--gold-line);font-weight:600' : ''}" onkeydown="if(event.key==='Enter'){saveInlineSpecialNote(${e.row},'${spNoteId}')}" />
+                <button class="inline-save" type="button" onclick="saveInlineSpecialNote(${e.row},'${spNoteId}')">✓</button>
+              </div>
+            </td>
+            <td onclick="event.stopPropagation()">
               <div class="inline-money">
                 <input id="${copId}" type="number" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0" style="${m.copay > 0 ? 'border-color:var(--ok);color:var(--ok);font-weight:700' : ''}" onkeydown="if(event.key==='Enter'){saveInlineCopay(${e.row},'${copId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineCopay(${e.row},'${copId}')">✓</button>
@@ -4097,12 +4124,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             </td>
           </tr>`);
         });
-        rows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="7"></td></tr>');
+        rows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
         return rows.join(''); })()}</tbody><tfoot>
           <tr>
             <td colspan="2">סה״כ נטו (${filtered.length})</td>
             <td class="num"><div class="foot-stack"><span class="foot-sub">מוקצה: ${fmtILS(sumAllocOn)}</span><span>בפועל: ${fmtILS(sumActOn)}</span></div></td>
             <td class="num"><span class="money-sp">${fmtILS(sumSpecial)}</span></td>
+            <td style="color:var(--ink-faint);font-size:.75rem">—</td>
             <td class="num"><span class="money-in">${sumTotalCopay > 0 ? '-' + fmtILS(sumTotalCopay) : '0 ₪'}</span></td>
             <td>${completed.length ? (netVar >= 0 ? `<span class="tag tag-ok">+${fmtILS(netVar)}</span>` : `<span class="tag tag-danger">-${fmtILS(Math.abs(netVar))}</span>`) : '—'}</td>
             <td class="num"><div class="foot-stack"><span class="foot-sub">מוקצה נטו: ${fmtILS(sumAllocTotal)}</span><span class="foot-main">בפועל נטו: ${fmtILS(sumActTotal)}</span></div></td>
@@ -4668,7 +4696,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </div>
           <div class="form-grid two">
             <div class="field"><label>השתתפות עצמית - הכנסה (₪)</label><input name="copay" type="number" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0"/></div>
-            <div class="field"><label>סיווג</label><input name="classification" value="${esc(ev.classification)}"/></div>
+            <div class="field"><label>פירוט הוצאה מיוחדת / סיווג</label><input name="classification" value="${esc(ev.classification)}"/></div>
           </div>
           <div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>
           <div class="sheet-sticky-foot">

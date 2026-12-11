@@ -3506,8 +3506,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         if (state.isLive && state.apiUrl) {
           try {
             const res = await apiPost({ action: isNew ? 'addPerson' : 'updatePerson', token: state.token, person: rec });
-            if (res && res.ok && res.row) {
-              rec.row = res.row;
+            if (res && res.ok) {
+              if (Array.isArray(res.roster) && res.roster.length) {
+                state.roster = sortRoster(res.roster);
+              } else if (res.row) {
+                rec.row = res.row;
+              }
               persistRoster();
             }
           } catch (_) {}

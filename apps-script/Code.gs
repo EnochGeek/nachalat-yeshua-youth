@@ -748,6 +748,103 @@ function readRosterSheet() {
   }
 }
 
+function sortRosterSheet(sheet, matchFirst, matchLast, matchGrade) {
+  const GRADES_ORDER = ["ז'", "ח'", "ט'", "י'", 'י״א', 'י״ב'];
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return 2;
+
+  const numCols = Math.max(values[0].length, 11);
+  const activeRows = [];
+  const inactiveRows = [];
+  let belowInactiveHeader = false;
+
+  for (let i = 1; i < values.length; i++) {
+    const rawRow = values[i].slice(0, numCols);
+    while (rawRow.length < numCols) rawRow.push('');
+    const cleaned = rawRow.map(cleanBidiStr);
+    if (!cleaned.some(Boolean)) continue;
+    if (cleaned[0] === 'לא פעילים') { belowInactiveHeader = true; continue; }
+
+    const gradeClean = (cleaned[2] || '').replace(/"/g, '״').trim();
+    rawRow[2] = gradeClean;
+    const statusStr = cleaned[10] || '';
+    let isActive = !belowInactiveHeader;
+    if (statusStr === 'לא פעיל') isActive = false;
+    else if (statusStr === 'פעיל') isActive = true;
+    rawRow[10] = isActive ? 'פעיל' : 'לא פעיל';
+
+    const item = {
+      row: rawRow,
+      first: cleaned[0] || '',
+      last: cleaned[1] || '',
+      grade: gradeClean,
+      active: isActive
+    };
+    if (isActive) activeRows.push(item);
+    else inactiveRows.push(item);
+  }
+
+  const cmp = (a, b) => {
+    const ga = GRADES_ORDER.indexOf(a.grade);
+    const gb = GRADES_ORDER.indexOf(b.grade);
+    const ia = ga === -1 ? 99 : ga;
+    const ib = gb === -1 ? 99 : gb;
+    if (ia !== ib) return ia - ib;
+    const ln = a.last.localeCompare(b.last, 'he');
+    if (ln !== 0) return ln;
+    return a.first.localeCompare(b.first, 'he');
+  };
+
+  activeRows.sort(cmp);
+  inactiveRows.sort(cmp);
+
+  const outRows = [];
+  const styles = [];
+  activeRows.forEach(item => {
+    outRows.push(item.row);
+    styles.push({ grade: item.grade, active: true, header: false });
+  });
+  if (inactiveRows.length) {
+    const hdr = new Array(numCols).fill('');
+    hdr[0] = 'לא פעילים';
+    outRows.push(hdr);
+    styles.push({ grade: '', active: false, header: true });
+    inactiveRows.forEach(item => {
+      outRows.push(item.row);
+      styles.push({ grade: item.grade, active: false, header: false });
+    });
+  }
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, numCols).clearContent().setBackground(null).setFontColor('#1C1C1E').setFontWeight('normal');
+  }
+  if (outRows.length) {
+    sheet.getRange(2, 1, outRows.length, numCols).setValues(outRows);
+    for (let j = 0; j < styles.length; j++) {
+      const rNum = j + 2;
+      const st = styles[j];
+      const rng = sheet.getRange(rNum, 1, 1, numCols);
+      if (st.header) {
+        rng.setBackground('#ECECF1').setFontColor('#636366').setFontWeight('bold');
+      } else {
+        rng.setBackground(getRosterRowBgColor(st.grade, st.active))
+          .setFontColor(st.active ? '#1C1C1E' : '#8E8E93')
+          .setFontWeight('normal');
+      }
+    }
+  }
+
+  let matchedRow = 2;
+  for (let j = 0; j < outRows.length; j++) {
+    if (cleanBidiStr(outRows[j][0]) === matchFirst && cleanBidiStr(outRows[j][1]) === matchLast && cleanBidiStr(outRows[j][2]) === matchGrade) {
+      matchedRow = j + 2;
+      break;
+    }
+  }
+  return matchedRow;
+}
+
 function handleUpsertPerson(payload, isNew) {
   if (!isValidStaffToken(payload.token)) {
     return { ok: false, error: 'נדרשת הרשאת מדריכים.' };
@@ -792,59 +889,20 @@ function handleUpsertPerson(payload, isNew) {
       isActive ? 'פעיל' : 'לא פעיל'
     ];
 
-    let targetRow = Number(p.row);
-    const allVals = sheet.getDataRange().getValues();
-    let inactiveHeaderRow = -1;
-    for (let i = 1; i < allVals.length; i++) {
-      if (cleanBidiStr(allVals[i][0]) === 'לא פעילים') {
-        inactiveHeaderRow = i + 1;
-        break;
-      }
-    }
-
+    const targetRow = Number(p.row);
     if (!isNew && targetRow && targetRow >= 2) {
-      if (!isActive) {
-        if (inactiveHeaderRow === -1) {
-          sheet.appendRow(['לא פעילים']);
-          inactiveHeaderRow = sheet.getLastRow();
-          sheet.getRange(inactiveHeaderRow, 1, 1, rowData.length).setBackground('#ECECF1').setFontColor('#636366').setFontWeight('bold');
-        }
-        if (targetRow < inactiveHeaderRow) {
-          sheet.deleteRow(targetRow);
-          sheet.appendRow(rowData);
-          targetRow = sheet.getLastRow();
-        } else {
-          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
-        }
-      } else {
-        if (inactiveHeaderRow !== -1 && targetRow > inactiveHeaderRow) {
-          sheet.deleteRow(targetRow);
-          sheet.insertRowBefore(inactiveHeaderRow);
-          targetRow = inactiveHeaderRow;
-          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
-        } else {
-          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
-        }
-      }
-      applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
-      return { ok: true, row: targetRow, message: 'פרטי החניך עודכנו בגיליון!' };
-    }
-
-    if (isActive && inactiveHeaderRow !== -1) {
-      sheet.insertRowBefore(inactiveHeaderRow);
-      targetRow = inactiveHeaderRow;
       sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
     } else {
-      if (!isActive && inactiveHeaderRow === -1) {
-        sheet.appendRow(['לא פעילים']);
-        const hdrRow = sheet.getLastRow();
-        sheet.getRange(hdrRow, 1, 1, rowData.length).setBackground('#ECECF1').setFontColor('#636366').setFontWeight('bold');
-      }
       sheet.appendRow(rowData);
-      targetRow = sheet.getLastRow();
     }
-    applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
-    return { ok: true, row: targetRow, message: 'החניך נוסף לגיליון!' };
+
+    const sortedRow = sortRosterSheet(sheet, cleanBidiStr(p.firstName || ''), cleanBidiStr(p.lastName || ''), gradeClean);
+    return {
+      ok: true,
+      row: sortedRow,
+      roster: readRosterSheet(),
+      message: isNew ? 'החניך נוסף לגיליון!' : 'פרטי החניך עודכנו בגיליון!'
+    };
   } finally {
     lock.releaseLock();
   }

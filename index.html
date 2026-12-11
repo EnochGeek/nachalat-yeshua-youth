@@ -1212,9 +1212,9 @@
       .budget-month-table thead .th-sub { font-size: 0.63rem; }
     }
 
-    /* ===== Floating iOS Liquid Glass Mobile Bottom Tab Bar ===== */
+    /* ===== Floating iOS Liquid Glass Mobile Tab Bar (Top-docked below topbar to avoid bottom Netlify badge & Safari bar) ===== */
     .mobile-nav {
-      position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); inset-inline: 12px; z-index: 45;
+      position: fixed; top: 70px; inset-inline: 12px; z-index: 45;
       background: var(--glass-strong);
       backdrop-filter: saturate(190%) blur(26px);
       -webkit-backdrop-filter: saturate(190%) blur(26px);
@@ -1222,7 +1222,14 @@
       border-radius: var(--pill);
       box-shadow: var(--shadow-glass);
       display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 5px 6px;
+      padding: 4px 6px;
+    }
+    @media (max-width: 859px) {
+      body { padding-top: 128px; }
+      .container { padding-bottom: 76px; }
+      .month-table { min-width: 720px; }
+      .budget-table-wrap { overflow-x: auto; }
+      .budget-month-table thead th { top: 124px; }
     }
     @media (min-width: 860px) { .mobile-nav { display: none; } }
     .mnav-btn {

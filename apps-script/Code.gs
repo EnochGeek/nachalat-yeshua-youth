@@ -658,6 +658,27 @@ function cleanBidiStr(v) {
     .trim();
 }
 
+function getRosterRowBgColor(grade, isActive) {
+  if (!isActive) return '#F2F2F7';
+  const g = String(grade || '').replace(/"/g, '״').trim();
+  const map = {
+    "ז'": '#E8F7FA',
+    "ח'": '#E8F8ED',
+    "ט'": '#FFF3E0',
+    "י'": '#FFEBEF',
+    'י״א': '#F5EBFB',
+    'י״ב': '#E6F1FF'
+  };
+  return map[g] || '#FFFFFF';
+}
+
+function applyRosterRowStyle(sheet, rowNum, grade, isActive) {
+  const numCols = Math.max(sheet.getLastColumn(), 11);
+  const range = sheet.getRange(rowNum, 1, 1, numCols);
+  range.setBackground(getRosterRowBgColor(grade, isActive));
+  range.setFontColor(isActive ? '#1C1C1E' : '#8E8E93');
+}
+
 function readRosterSheet() {
   try {
     const ss = getRosterSpreadsheet();
@@ -665,12 +686,12 @@ function readRosterSheet() {
     if (!sheet) return [];
     const values = sheet.getDataRange().getValues();
     const list = [];
-    let inactive = false;
+    let belowInactiveHeader = false;
 
     for (let i = 1; i < values.length; i++) {
       const r = values[i].map(cleanBidiStr);
       if (!r.some(Boolean)) continue;
-      if (r[0] === 'לא פעילים') { inactive = true; continue; }
+      if (r[0] === 'לא פעילים') { belowInactiveHeader = true; continue; }
 
       let first = r[0] || '';
       let last = r[1] || '';
@@ -697,6 +718,10 @@ function readRosterSheet() {
         }
       }
       const consent = Boolean(r[8] && ['לא', 'חסר', '-', '0', 'false'].indexOf(r[8]) === -1);
+      const statusStr = r[10] || '';
+      let isActive = !belowInactiveHeader;
+      if (statusStr === 'לא פעיל') isActive = false;
+      else if (statusStr === 'פעיל') isActive = true;
 
       list.push({
         id: 'y_' + (i + 1),
@@ -713,7 +738,7 @@ function readRosterSheet() {
         birthYear: birthYear,
         birthDateRaw: bRaw,
         parentConsent: consent,
-        active: !inactive,
+        active: isActive,
         note: r[9] || ''
       });
     }
@@ -737,6 +762,11 @@ function handleUpsertPerson(payload, isNew) {
     const sheet = ss.getSheetByName(ROSTER_DETAILS_TAB);
     if (!sheet) return { ok: false, error: 'לשונית "' + ROSTER_DETAILS_TAB + '" לא נמצאה.' };
 
+    // Ensure column K header exists
+    if (sheet.getLastColumn() < 11 || !cleanBidiStr(sheet.getRange(1, 11).getValue())) {
+      sheet.getRange(1, 11).setValue('סטטוס').setFontWeight('bold');
+    }
+
     let bText = p.birthDateRaw || '';
     if (p.birthMonth && p.birthDay) {
       const mNum = MONTHS_MAP[p.birthMonth];
@@ -746,25 +776,32 @@ function handleUpsertPerson(payload, isNew) {
         bText = p.birthDay + ' ב' + p.birthMonth;
       }
     }
+    const isActive = p.active !== false;
+    const gradeClean = String(p.grade || '').replace(/"/g, '״').trim();
     const rowData = [
       p.firstName || '',
       p.lastName || '',
-      p.grade || '',
+      gradeClean,
       p.fatherName || '',
       p.fatherPhone || '',
       p.motherName || '',
       p.motherPhone || '',
       bText,
       p.parentConsent ? 'מאושר' : '',
-      p.note || ''
+      p.note || '',
+      isActive ? 'פעיל' : 'לא פעיל'
     ];
 
-    if (!isNew && p.row && Number(p.row) >= 2) {
-      sheet.getRange(Number(p.row), 1, 1, rowData.length).setValues([rowData]);
-      return { ok: true, row: Number(p.row), message: 'פרטי החניך עודכנו בגיליון!' };
+    let targetRow = Number(p.row);
+    if (!isNew && targetRow && targetRow >= 2) {
+      sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+      applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
+      return { ok: true, row: targetRow, message: 'פרטי החניך עודכנו בגיליון!' };
     }
     sheet.appendRow(rowData);
-    return { ok: true, row: sheet.getLastRow(), message: 'החניך נוסף לגיליון!' };
+    targetRow = sheet.getLastRow();
+    applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
+    return { ok: true, row: targetRow, message: 'החניך נוסף לגיליון!' };
   } finally {
     lock.releaseLock();
   }

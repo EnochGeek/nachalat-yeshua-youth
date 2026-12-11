@@ -793,13 +793,56 @@ function handleUpsertPerson(payload, isNew) {
     ];
 
     let targetRow = Number(p.row);
+    const allVals = sheet.getDataRange().getValues();
+    let inactiveHeaderRow = -1;
+    for (let i = 1; i < allVals.length; i++) {
+      if (cleanBidiStr(allVals[i][0]) === 'לא פעילים') {
+        inactiveHeaderRow = i + 1;
+        break;
+      }
+    }
+
     if (!isNew && targetRow && targetRow >= 2) {
-      sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+      if (!isActive) {
+        if (inactiveHeaderRow === -1) {
+          sheet.appendRow(['לא פעילים']);
+          inactiveHeaderRow = sheet.getLastRow();
+          sheet.getRange(inactiveHeaderRow, 1, 1, rowData.length).setBackground('#ECECF1').setFontColor('#636366').setFontWeight('bold');
+        }
+        if (targetRow < inactiveHeaderRow) {
+          sheet.deleteRow(targetRow);
+          sheet.appendRow(rowData);
+          targetRow = sheet.getLastRow();
+        } else {
+          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+        }
+      } else {
+        if (inactiveHeaderRow !== -1 && targetRow > inactiveHeaderRow) {
+          sheet.deleteRow(targetRow);
+          sheet.insertRowBefore(inactiveHeaderRow);
+          targetRow = inactiveHeaderRow;
+          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+        } else {
+          sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+        }
+      }
       applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
       return { ok: true, row: targetRow, message: 'פרטי החניך עודכנו בגיליון!' };
     }
-    sheet.appendRow(rowData);
-    targetRow = sheet.getLastRow();
+
+    if (isActive && inactiveHeaderRow !== -1) {
+      sheet.insertRowBefore(inactiveHeaderRow);
+      targetRow = inactiveHeaderRow;
+      sheet.getRange(targetRow, 1, 1, rowData.length).setValues([rowData]);
+    } else {
+      if (!isActive && inactiveHeaderRow === -1) {
+        sheet.appendRow(['לא פעילים']);
+        const hdrRow = sheet.getLastRow();
+        sheet.getRange(hdrRow, 1, 1, rowData.length).setBackground('#ECECF1').setFontColor('#636366').setFontWeight('bold');
+      }
+      sheet.appendRow(rowData);
+      targetRow = sheet.getLastRow();
+    }
     applyRosterRowStyle(sheet, targetRow, gradeClean, isActive);
     return { ok: true, row: targetRow, message: 'החניך נוסף לגיליון!' };
   } finally {

@@ -3504,7 +3504,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         else state.roster.push(rec);
         persistRoster();
         if (state.isLive && state.apiUrl) {
-          try { await apiPost({ action: isNew ? 'addPerson' : 'updatePerson', token: state.token, person: rec }); } catch (_) {}
+          try {
+            const res = await apiPost({ action: isNew ? 'addPerson' : 'updatePerson', token: state.token, person: rec });
+            if (res && res.ok && res.row) {
+              rec.row = res.row;
+              persistRoster();
+            }
+          } catch (_) {}
         }
         closeDrawer();
         toast(isNew ? `נוסף לרשימה: ${getPersonFullName(rec)}` : `עודכן: ${getPersonFullName(rec)} · סונכרן בכל הלשוניות`);

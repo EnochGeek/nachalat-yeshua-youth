@@ -796,7 +796,11 @@ function readRosterSheet() {
         first = parts[0];
         last = parts.slice(1).join(' ');
       }
-      const bRaw = r[7] || '';
+      const rawBdayCell = values[i][7];
+      let bRaw = r[7] || '';
+      if (rawBdayCell instanceof Date && !isNaN(rawBdayCell.getTime())) {
+        bRaw = Utilities.formatDate(rawBdayCell, 'Asia/Jerusalem', 'dd/MM/yyyy');
+      }
       let birthMonth = '', birthDay = null, birthYear = null;
       const numMatch = bRaw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
       if (numMatch) {

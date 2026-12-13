@@ -1041,7 +1041,48 @@
     .kpi-row {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px;
     }
-    @media (min-width: 780px) { .kpi-row { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+    @media (min-width: 780px) {
+      .kpi-row { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .kpi-row.kpi-row-people { grid-template-columns: 1fr 2.1fr 1.15fr; }
+    }
+    .grade-kpi-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .grade-kpi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--pill);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring), border-color 0.16s ease, background 0.16s ease;
+    }
+    .grade-kpi-chip:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+      background: var(--surface-solid-subtle);
+    }
+    .grade-kpi-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .grade-kpi-chip .gr-dot { width: 8px; height: 8px; }
+    .grade-kpi-chip .gr-cnt {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .grade-kpi-chip.active .gr-cnt { color: var(--accent); }
     .kpi {
       background: var(--surface); border: 0.5px solid var(--border);
       border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-card);
@@ -1438,6 +1479,9 @@
       }
       .drawer-sec-head.is-first { padding-top: 0; margin-top: 0; }
       .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+      .kpi.kpi-grades { grid-column: 1 / -1; order: 3; }
+      .grade-kpi-chips { gap: 6px; margin-top: 7px; }
+      .grade-kpi-chip { padding: 5px 10px; font-size: 0.9rem; }
       .kpi { padding: 13px 14px; border-radius: 20px; border: none; box-shadow: var(--shadow-card); }
       .kpi-k { font-size: 0.78rem; }
       .kpi-v { font-size: 1.32rem; font-weight: 800; }
@@ -4749,11 +4793,19 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       $('#appContent').innerHTML = `
         ${subSwitcher}
-        <div class="kpi-row">
+        <div class="kpi-row kpi-row-people">
           <div class="kpi"><div class="kpi-k">בני נוער פעילים</div><div class="kpi-v num">${activeRoster.length}</div><div class="kpi-s">${inactiveCount ? `+ ${inactiveCount} לא פעילים` : 'רשימה פעילה לשיבוצים'}</div></div>
-          <div class="kpi"><div class="kpi-k">חלוקה לשכבות</div><div class="kpi-v num" style="font-size:1.05rem;color:var(--accent)">ז׳–י״ב</div><div class="kpi-s num">${gradeSummary}</div></div>
+          <div class="kpi kpi-grades">
+            <div class="kpi-k">חלוקה לשכבות</div>
+            <div class="grade-kpi-chips">
+              ${GRADES_ORDER.map(g => {
+                const c = activeRoster.filter(p => p.grade === g).length;
+                const isAct = state.peopleGrade === g;
+                return `<button type="button" class="grade-kpi-chip ${isAct ? 'active' : ''}" onclick="setPeopleGrade('${isAct ? 'all' : g.replace(/'/g,"\\'")}')"><i class="gr-dot" style="background:${gradeBarVar(g)}"></i><span>${g}</span><span class="gr-cnt num">${c}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
           <div class="kpi"><div class="kpi-k">יום ההולדת הקרוב</div><div class="kpi-v" style="color:var(--gold);font-size:1.12rem">${nextB ? esc(nextB.name) : '—'}</div><div class="kpi-s num">${nextB ? `${nextB.day} ב${nextB.month} · ${daysUntil(nextB.isoDate)}` : 'טרם הוזנו תאריכים'}</div></div>
-          <div class="kpi"><div class="kpi-k">אישור הורים / טלפונים</div><div class="kpi-v num" style="color:${missingPhones ? 'var(--warn)' : 'var(--ok)'}">${consentCnt}/${activeRoster.length}</div><div class="kpi-s">${missingPhones ? `${missingPhones} ללא טלפון הורה` : 'לכולם יש טלפון הורה'}</div></div>
         </div>
 
         <div class="toolbar">

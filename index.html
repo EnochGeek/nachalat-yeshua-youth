@@ -4777,7 +4777,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
     /* ==================== 5. BUDGET TAB ==================== */
     function renderBudget(evs) {
-      const allRows = evs.filter(e => e.event && !e.event.includes('פגרה')).map(e => ({ e, m: getBudgetMetrics(e) })).filter(x => x.m.grossAlloc > 0 || x.m.grossAct > 0 || x.m.copay > 0);
+      const allRows = evs.filter(e => e.event && !e.event.includes('פגרה')).map(e => ({ e, m: getBudgetMetrics(e) }));
       const filtered = allRows.filter(({ e }) => state.budgetMonth === 'all' || e.month === state.budgetMonth);
 
       const planned = state.budgetPlanned || 30000, spare = state.budgetSpare || 3000, totalBudget = planned + spare;

@@ -2191,13 +2191,15 @@
     .dp-trigger-right { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); flex-shrink: 0; }
     .dp-trigger:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3.5px var(--accent-soft); }
     .dp-trigger.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(255,59,48,0.14); }
-    .dp-input {
-      border: none; background: transparent; outline: none; padding: 0; margin: 0;
-      width: 108px; max-width: 100%; font-variant-numeric: tabular-nums;
-      direction: ltr; unicode-bidi: isolate; text-align: left;
+    .dp-trigger input.dp-input {
+      border: none !important; background: transparent !important; box-shadow: none !important;
+      outline: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important;
+      height: auto !important; width: 112px !important; flex-shrink: 0;
+      font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; text-align: left;
       font-size: 0.92rem; font-weight: 600; color: var(--ink); letter-spacing: 0.01em;
     }
-    .dp-input::placeholder { color: var(--ink-faint); font-weight: 500; }
+    .dp-trigger input.dp-input:placeholder-shown { width: 100% !important; flex: 1; text-align: right; }
+    .dp-trigger input.dp-input::placeholder { color: var(--ink-faint); font-weight: 500; }
     .dp-cal-btn {
       width: 30px; height: 30px; border-radius: 9px; border: none;
       background: transparent; color: var(--ink-muted); cursor: pointer;

@@ -1392,6 +1392,7 @@
       html[data-theme="dark"] .drawer-box { background: #16181F; }
       .drawer-box .modal-head { margin: 0 -18px 14px; padding: 16px 18px 12px; background: #FAF7F0; }
       html[data-theme="dark"] .drawer-box .modal-head { background: #16181F; }
+      .overlay.open .drawer-box { animation: drawerSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 
       /* Transform all multi-column tables into Riseup-inspired compact, readable stacked cards */
       .month-split-wrap, .roster-split-wrap, .table-scroll, .budget-table-wrap, .schedule-table-wrap {
@@ -1533,6 +1534,7 @@
       .month-table tbody tr.mob-expanded td.mob-sec {
         display: flex !important;
         padding-top: 6px !important;
+        animation: mobSecIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .month-table tbody td.mob-acc-cell {
         display: flex !important;
@@ -1623,6 +1625,7 @@
       .roster-table tbody tr.mob-expanded td.mob-sec {
         display: flex !important;
         padding-top: 6px !important;
+        animation: mobSecIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .roster-table tbody tr.mob-expanded td.mob-sec-father { grid-column: 1 / 2 !important; }
       .roster-table tbody tr.mob-expanded td.mob-sec-mother { grid-column: 2 / -1 !important; }
@@ -1803,7 +1806,20 @@
       -webkit-backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center; padding: 18px;
     }
-    .overlay.open { display: flex; }
+    .overlay.open { display: flex; animation: overlayFadeIn 0.18s ease-out; }
+    .overlay.open .modal-box { animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    #appContent.tab-anim-in { animation: tabViewIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes drawerSlideUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes tabViewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mobSecIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .overlay.open, .overlay.open .modal-box, .overlay.open .drawer-box,
+      #appContent.tab-anim-in, .month-table tbody tr.mob-expanded td.mob-sec,
+      .roster-table tbody tr.mob-expanded td.mob-sec { animation: none !important; }
+      .mob-acc-chev { transition: none !important; }
+    }
     .overlay.drawer { justify-content: flex-start; padding: 12px; }
     .modal-box {
       width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; scroll-padding-bottom: 78px;
@@ -6087,7 +6103,18 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     });
     $('#configApiBtn').addEventListener('click', openApiConfigModal);
     $('#yearSelect').addEventListener('change', e => { state.monthFilter = 'all'; state.budgetMonth = 'all'; state.bdayMonth = 'all'; loadData(e.target.value); });
-    $$('[data-tab]').forEach(b => b.addEventListener('click', () => { closeColPopover(); state.tab = b.dataset.tab; renderAll(); }));
+    $$('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      closeColPopover();
+      if (state.tab === b.dataset.tab) return;
+      state.tab = b.dataset.tab;
+      renderAll();
+      const ac = $('#appContent');
+      if (ac) {
+        ac.classList.remove('tab-anim-in');
+        void ac.offsetWidth;
+        ac.classList.add('tab-anim-in');
+      }
+    }));
     $('#detailOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeDrawer(); });
     $('#modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
     document.addEventListener('click', e => {

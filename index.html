@@ -726,8 +726,11 @@
     tfoot tr { background: var(--surface-solid-subtle); border-top: 1px solid var(--border); cursor: default !important; }
     tfoot tr:hover { background: var(--surface-solid-subtle) !important; }
     tfoot td { padding: 10px 10px; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
+    .sched-content-inline {
+      display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; max-width: 100%;
+    }
     .sched-topic-sub {
-      font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; line-height: 1.3;
+      font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); line-height: 1.3;
       white-space: normal;
     }
     .sched-budget-sub {
@@ -3702,8 +3705,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </td>
           <td data-label="דובר" class="mob-sched-speaker">${esc(e.speaker || '—')}</td>
           <td data-label="תוכן" class="mob-sched-content" onclick="event.stopPropagation()">
-            <div>${renderContentTypePill(e, !isHelperMode())}</div>
-            ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
+            <div class="sched-content-inline">${renderContentTypePill(e, !isHelperMode())}${cp.topic ? `<span class="sched-topic-sub">${esc(cp.topic)}</span>` : ''}</div>
           </td>
           ${cp.topic ? `<td data-label="${esc(cp.type === 'מסר' ? 'נושא המסר' : cp.type === 'סדנה' ? 'נושא הסדנה' : cp.type === 'טיול' ? 'פרטי הטיול' : cp.type === 'כנס' ? 'נושא הכנס' : 'תוכן האירוע')}" data-full="1" class="mob-sec mob-sec-topic">${esc(cp.topic)}</td>` : ''}
           <td data-label="עוזרי מדריך" class="${canEd ? 'duty-edit-cell ' : ''}mob-sec mob-sec-helpers"${canEd ? ` title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')"` : ''}>
@@ -3737,7 +3739,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       return `<div id="scheduleStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="scheduleTableWrap" class="month-split-wrap schedule-table-wrap"><table class="month-table schedule-month-table">
-        <colgroup><col style="width:9%"/><col style="width:16%"/><col style="width:9%"/><col style="width:14%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:9%"/><col style="width:10%"/></colgroup>
+        <colgroup><col style="width:9%"/><col style="width:14%"/><col style="width:9%"/><col style="width:17%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:9%"/><col style="width:9%"/></colgroup>
         <thead><tr>
           <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>עוזרי מדריך</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>
         </tr></thead><tbody>${bodyRows.join('')}</tbody></table></div>`;

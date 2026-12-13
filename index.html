@@ -1219,20 +1219,41 @@
       top: 64px;
       z-index: 30;
       padding: 13px 10px;
-      background: linear-gradient(180deg, #EEF2FC 0%, #E5EBF9 100%);
       color: var(--ink);
-      border-top: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-strong));
-      border-bottom: 2px solid color-mix(in srgb, var(--accent) 36%, var(--border-strong));
+      border-top: 1px solid var(--border);
+      border-bottom: 2px solid var(--border-strong);
       transition: border-radius 0.18s var(--spring), box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    html[data-theme="dark"] .budget-month-table thead th,
+    .schedule-month-table thead th {
+      background: linear-gradient(180deg, #EEF2FC 0%, #E5EBF9 100%);
+      border-top-color: color-mix(in srgb, var(--accent) 22%, var(--border-strong));
+      border-bottom-color: color-mix(in srgb, var(--accent) 36%, var(--border-strong));
+    }
+    .budget-month-table thead th {
+      background: linear-gradient(180deg, #F6F3EC 0%, #EFECE3 100%);
+    }
     html[data-theme="dark"] .schedule-month-table thead th {
       background: linear-gradient(180deg, #2B2F3B 0%, #232630 100%);
       border-top-color: color-mix(in srgb, var(--accent) 28%, var(--border-strong));
       border-bottom-color: color-mix(in srgb, var(--accent) 44%, var(--border-strong));
     }
+    html[data-theme="dark"] .budget-month-table thead th {
+      background: linear-gradient(180deg, #262832 0%, #1F212A 100%);
+    }
     .budget-month-table thead th:not(:last-child) {
       border-inline-end: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+    }
+    .budget-month-table thead th.b-col-ongoing {
+      background: linear-gradient(180deg, #EEF2FC 0%, #E5EBF9 100%);
+      border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    }
+    html[data-theme="dark"] .budget-month-table thead th.b-col-ongoing {
+      background: linear-gradient(180deg, #252B3D 0%, #1F2435 100%);
+      border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+    }
+    .budget-month-table thead th.b-col-ongoing .th-topic,
+    .budget-month-table tbody td.b-col-ongoing .money-act {
+      color: var(--accent);
     }
     .budget-month-table thead th:nth-child(4) {
       border-inline-end: none;
@@ -1246,6 +1267,17 @@
     html[data-theme="dark"] .budget-month-table thead th:nth-child(5) {
       background: linear-gradient(180deg, #342E25 0%, #2B261E 100%);
       border-bottom-color: color-mix(in srgb, var(--gold-line) 55%, var(--border-strong));
+    }
+    .budget-month-table thead th.b-col-income {
+      background: linear-gradient(180deg, #ECF8F1 0%, #E1F3E9 100%);
+      border-bottom-color: color-mix(in srgb, var(--ok) 45%, var(--border-strong));
+    }
+    html[data-theme="dark"] .budget-month-table thead th.b-col-income {
+      background: linear-gradient(180deg, #1D2E25 0%, #18271F 100%);
+      border-bottom-color: color-mix(in srgb, var(--ok) 55%, var(--border-strong));
+    }
+    .budget-month-table thead th.b-col-income .th-topic {
+      color: var(--ok);
     }
     .budget-month-table thead th.th-center {
       text-align: center;
@@ -1589,6 +1621,9 @@
         align-items: flex-end !important; justify-content: center; text-align: end;
       }
       .budget-month-table tbody td.mob-budget-net span { font-size: 0.98rem; font-weight: 800; }
+      .budget-month-table tbody td.b-col-ongoing[data-label]::before { color: var(--accent); }
+      .budget-month-table tbody td.b-col-special[data-label]::before { color: var(--gold); }
+      .budget-month-table tbody td.b-col-income[data-label]::before { color: var(--ok); }
       .budget-month-table tbody td.mob-acc-cell {
         grid-column: 3; grid-row: 1;
       }
@@ -4947,10 +4982,10 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <thead><tr>
             <th><span class="th-topic">תאריך</span></th>
             <th><span class="th-topic">אירוע</span></th>
-            <th class="th-center"><span class="th-topic">הוצאה שוטפת</span><span class="th-sub">(בפועל / משוער)</span></th>
-            <th class="th-center"><span class="th-topic">הוצאה מיוחדת</span></th>
-            <th class="th-center"><span class="th-topic">פירוט הוצאה מיוחדת</span><span class="th-sub">(על מה ההוצאה)</span></th>
-            <th class="th-center"><span class="th-topic">השתתפות עצמית</span><span class="th-sub is-income">(הכנסה)</span></th>
+            <th class="th-center b-col-ongoing"><span class="th-topic">הוצאה שוטפת</span><span class="th-sub">(בפועל / משוער)</span></th>
+            <th class="th-center b-col-special"><span class="th-topic">הוצאה מיוחדת</span></th>
+            <th class="th-center b-col-special"><span class="th-topic">פירוט הוצאה מיוחדת</span><span class="th-sub">(על מה ההוצאה)</span></th>
+            <th class="th-center b-col-income"><span class="th-topic">השתתפות עצמית</span><span class="th-sub is-income">(הכנסה)</span></th>
             <th><span class="th-topic">סה״כ נטו</span></th>
           </tr></thead><tbody>${(() => {
           const evList = filtered.map(x => x.e);
@@ -4991,33 +5026,33 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           rows.push(`<tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
             ${dateCellHtml}
             <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${isNext ? ' <span class="tag tag-next">הקרוב</span>' : ''}${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
-            <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
+            <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec b-col-ongoing" onclick="event.stopPropagation()">
               ${canEd ? `
                 ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasAct && m.actOngoingNum > 0 ? 'money-act' : ''}" style="${!(hasAct && m.actOngoingNum > 0) ? (hasAct ? 'color:var(--ink-faint)' : 'color:var(--ink-muted)') : ''}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${actLabel}</button>` : ''}
                 <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${inpId}" type="number" inputmode="decimal" step="0.01" min="0" value="${hasAct ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
-                </div>` : `<span class="num" style="color:${hasAct && m.actOngoingNum === 0 ? 'var(--ink-faint)' : 'var(--ink-muted)'}">${actLabel}</span>`}
+                </div>` : `<span class="num ${hasAct && m.actOngoingNum > 0 ? 'money-act' : ''}" style="${!(hasAct && m.actOngoingNum > 0) ? `color:${hasAct && m.actOngoingNum === 0 ? 'var(--ink-faint)' : 'var(--ink-muted)'}` : ''}">${actLabel}</span>`}
             </td>
-            <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
+            <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec b-col-special" onclick="event.stopPropagation()">
               ${canEd ? `
                 ${hasAnyEntered ? `<button type="button" class="budget-val-btn num" style="${hasSpVal ? 'color:var(--gold);font-weight:700' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasSpVal ? fmtILS(m.special) : '—'}</button>` : ''}
                 <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${spId}" type="number" inputmode="decimal" step="0.01" min="0" value="${hasSpVal ? m.special : ''}" placeholder="0" style="${hasSpVal ? 'border-color:var(--gold-line);color:var(--gold);font-weight:700' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
-                </div>` : `<span class="num" style="color:var(--ink-muted)">${hasSpVal ? fmtILS(m.special) : '—'}</span>`}
+                </div>` : `<span class="num" style="${hasSpVal ? 'color:var(--gold);font-weight:700' : 'color:var(--ink-muted)'}">${hasSpVal ? fmtILS(m.special) : '—'}</span>`}
             </td>
-            <td data-label="פירוט הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
+            <td data-label="פירוט הוצאה מיוחדת" data-full="1" class="mob-sec b-col-special" onclick="event.stopPropagation()">
               ${canEd ? `
                 ${hasAnyEntered ? `<button type="button" class="budget-val-btn" style="font-size:.82rem;${hasSpNote ? 'font-weight:600' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasSpNote ? esc(e.classification) : '—'}</button>` : ''}
                 <div class="inline-text" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${spNoteId}" type="text" value="${esc(e.classification || '')}" placeholder="למשל: ציוד / כיבוד..." style="${hasSpNote ? 'border-color:var(--gold-line);font-weight:600' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
                 </div>` : `<span style="font-size:.78rem;color:var(--ink-muted)">${esc(e.classification || '—')}</span>`}
             </td>
-            <td data-label="השתתפות עצמית (הכנסה)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
+            <td data-label="השתתפות עצמית (הכנסה)" data-full="1" class="mob-sec b-col-income" onclick="event.stopPropagation()">
               ${canEd ? `
                 ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasCop ? 'money-in' : ''}" style="${hasCop ? 'color:var(--ok);font-weight:700' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasCop ? fmtILS(m.copay) : '—'}</button>` : ''}
                 <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${copId}" type="number" inputmode="decimal" step="0.01" min="0" value="${hasCop ? m.copay : ''}" placeholder="0" style="${hasCop ? 'border-color:var(--ok);color:var(--ok);font-weight:700' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
-                </div>` : `<span class="num" style="color:var(--ink-muted)">${hasCop ? fmtILS(m.copay) : '—'}</span>`}
+                </div>` : `<span class="num" style="${hasCop ? 'color:var(--ok);font-weight:700' : 'color:var(--ink-muted)'}">${hasCop ? fmtILS(m.copay) : '—'}</span>`}
             </td>
             <td data-label="סה״כ נטו" class="num mob-budget-net" style="white-space:nowrap">
               <div style="display:inline-flex;align-items:center;gap:8px;justify-content:flex-end">

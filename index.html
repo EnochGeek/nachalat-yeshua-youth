@@ -536,19 +536,24 @@
     }
     .month-table tfoot tr { background: transparent !important; border: none; }
     .month-table tfoot td {
-      background: var(--surface-solid-subtle);
-      border-top: 0.5px solid var(--border);
-      border-bottom: 0.5px solid var(--border);
+      background: #EEF3FF;
+      border-top: 1px solid rgba(59, 91, 255, 0.16);
+      border-bottom: 1px solid rgba(59, 91, 255, 0.16);
+    }
+    html[data-theme="dark"] .month-table tfoot td {
+      background: rgba(92, 122, 255, 0.14);
+      border-top-color: rgba(92, 122, 255, 0.25);
+      border-bottom-color: rgba(92, 122, 255, 0.25);
     }
     .month-table tfoot td:first-child {
       padding-inline-start: 16px;
-      border-inline-start: 0.5px solid var(--border);
+      border-inline-start: 1px solid rgba(59, 91, 255, 0.16);
       border-start-start-radius: 16px;
       border-end-start-radius: 16px;
     }
     .month-table tfoot td:last-child {
       padding-inline-end: 14px;
-      border-inline-end: 0.5px solid var(--border);
+      border-inline-end: 1px solid rgba(59, 91, 255, 0.16);
       border-start-end-radius: 16px;
       border-end-end-radius: 16px;
     }
@@ -1031,22 +1036,27 @@
       font-size: 0.9rem; font-weight: 700; color: var(--ink); letter-spacing: -0.015em;
     }
 
-    .inline-money { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 118px; }
+    .inline-money { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 138px; }
     .inline-money input {
-      flex: 1 1 52px; width: 100%; max-width: 82px; min-width: 0; height: 29px; padding: 0 5px; border-radius: 10px;
-      border: 0.5px solid var(--border-strong); background: var(--surface-subtle);
-      font-size: 0.79rem; font-weight: 600; text-align: center;
+      flex: 1 1 56px; width: 100%; max-width: 104px; min-width: 0; height: 30px; padding: 0 6px; border-radius: 12px;
+      border: 1px solid rgba(32, 24, 12, 0.09); background: #F8F5EC;
+      font-size: 0.78rem; font-weight: 600; text-align: center;
       transition: all 0.18s var(--spring);
+    }
+    html[data-theme="dark"] .inline-money input,
+    html[data-theme="dark"] .inline-text input {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
     }
     .month-table tbody tr.ev-finale .inline-money input { background: var(--surface); }
     .inline-money input:focus, .inline-text input:focus {
       background: var(--surface); border-color: var(--accent); outline: none;
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
     }
-    .inline-text { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 195px; }
+    .inline-text { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 210px; }
     .inline-text input {
-      flex: 1 1 80px; width: 100%; min-width: 0; height: 29px; padding: 0 8px; border-radius: 10px;
-      border: 0.5px solid var(--border-strong); background: var(--surface-subtle);
+      flex: 1 1 80px; width: 100%; min-width: 0; height: 30px; padding: 0 8px; border-radius: 12px;
+      border: 1px solid rgba(32, 24, 12, 0.09); background: #F8F5EC;
       font-size: 0.77rem; font-weight: 500; text-align: right; color: var(--ink);
       transition: all 0.18s var(--spring);
     }
@@ -1628,6 +1638,8 @@
         background: transparent !important;
       }
       .month-table tfoot td[data-full="1"] { grid-column: 1 / -1; }
+      .month-table tfoot td:not([data-label]):not([data-full]) { display: none !important; }
+      .cal-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; max-width: 100%; }
       .month-table tfoot td[data-label]::before {
         content: attr(data-label);
         font-size: 0.77rem;
@@ -2458,7 +2470,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
     const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    const fmtILS = n => Math.round(Number(n) || 0).toLocaleString('he-IL') + ' ₪';
+    const fmtILS = n => {
+      const v = Math.round(Number(n) || 0);
+      const abs = Math.abs(v).toLocaleString('he-IL');
+      return `\u2066${v < 0 ? '-' : ''}${abs}\u00A0₪\u2069`;
+    };
     const todayIso = () => new Date().toISOString().slice(0, 10);
 
     const SEARCH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
@@ -4363,7 +4379,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   <td data-label="כיתה"><span class="grade-pill ${gradeColorClass(p.grade)}">${esc(p.grade || '—')}</span></td>
                   <td data-label="אבא">${renderParentCell(p.fatherName, p.fatherPhone)}</td>
                   <td data-label="אמא">${renderParentCell(p.motherName, p.motherPhone)}</td>
-                  <td data-label="תאריך לידה" class="num" style="white-space:nowrap">${p.birthMonth && p.birthDay ? `<span class="tag tag-gold" dir="ltr">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
+                  <td data-label="תאריך לידה" class="num" style="white-space:nowrap">${p.birthMonth && p.birthDay ? `<span class="tag tag-gold" dir="${p.birthYear ? 'ltr' : 'rtl'}">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
                   <td data-label="אישור הורים" onclick="event.stopPropagation()">
                     <button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>
                   </td>
@@ -4412,7 +4428,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </div>
         </div>
 
-        ${filtered.length ? `<div class="card" style="max-width:1080px"><div class="table-scroll"><table>
+        ${filtered.length ? `<div class="card"><div class="table-scroll"><table>
           <colgroup><col style="width:5%"/><col style="width:13%"/><col style="width:18%"/><col style="width:8%"/><col style="width:22%"/><col style="width:14%"/><col style="width:10%"/><col style="width:10%"/></colgroup>
           <thead><tr>
           <th>#</th><th>תאריך</th><th>שם</th><th>כיתה</th><th>מפגש / הערה</th><th>סטטוס</th><th>חגגנו</th><th></th>
@@ -4561,7 +4577,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
         <div id="budgetStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="budgetTableWrap" class="month-split-wrap budget-table-wrap"><table class="month-table budget-month-table">
-          <colgroup><col style="width:9%"/><col style="width:18%"/><col style="width:14%"/><col style="width:13%"/><col style="width:19%"/><col style="width:14%"/><col style="width:13%"/></colgroup>
+          <colgroup><col style="width:9%"/><col style="width:18%"/><col style="width:15%"/><col style="width:13%"/><col style="width:18%"/><col style="width:14%"/><col style="width:13%"/></colgroup>
           <thead><tr>
             <th><span class="th-topic">תאריך</span></th>
             <th><span class="th-topic">אירוע</span></th>

@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>נוער נחלת ישוע — דאשבורד מדריכים</title>
   <meta name="description" content="דאשבורד מדריכים מינימליסטי ואינטואיטיבי לניהול לו״ז שנתי, תורנויות, דוברים, ימי הולדת ותקציב — נוער נחלת ישוע." />
   <meta name="theme-color" content="#F2F2F7" />
@@ -1927,8 +1927,11 @@
     }
     .picker-search {
       flex: 1 1 130px; height: 32px !important; min-height: 32px !important;
-      padding: 0 12px !important; font-size: 0.81rem !important;
+      padding: 0 12px !important; font-size: 0.81rem;
       border-radius: var(--pill) !important; background: var(--surface-subtle) !important;
+    }
+    @media (max-width: 859px) {
+      input, select, textarea, input.picker-search { font-size: 16px !important; }
     }
     .picker-grades { display: flex; gap: 4px; flex-wrap: wrap; }
     .pg-btn {

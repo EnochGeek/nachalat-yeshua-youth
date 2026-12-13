@@ -1445,23 +1445,24 @@
         position: relative;
         box-shadow: var(--shadow-card) !important;
       }
-      .month-table tbody tr.ev-purple, .card table tbody tr.ev-purple { background: var(--ev-purple-bg) !important; box-shadow: inset -4px 0 0 var(--ev-purple-bar), var(--shadow-card) !important; }
-      .month-table tbody tr.ev-blue, .card table tbody tr.ev-blue { background: var(--ev-blue-bg) !important; box-shadow: inset -4px 0 0 var(--ev-blue-bar), var(--shadow-card) !important; }
-      .month-table tbody tr.ev-red, .card table tbody tr.ev-red { background: var(--ev-red-bg) !important; box-shadow: inset -4px 0 0 var(--ev-red-bar), var(--shadow-card) !important; }
-      .month-table tbody tr.ev-green, .card table tbody tr.ev-green { background: var(--ev-green-bg) !important; box-shadow: inset -4px 0 0 var(--ev-green-bar), var(--shadow-card) !important; }
-      .month-table tbody tr.ev-finale {
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-purple, .card table tbody tr.ev-purple { background: var(--ev-purple-bg) !important; box-shadow: inset -4px 0 0 var(--ev-purple-bar), var(--shadow-card) !important; }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-blue, .card table tbody tr.ev-blue { background: var(--ev-blue-bg) !important; box-shadow: inset -4px 0 0 var(--ev-blue-bar), var(--shadow-card) !important; }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-red, .card table tbody tr.ev-red { background: var(--ev-red-bg) !important; box-shadow: inset -4px 0 0 var(--ev-red-bar), var(--shadow-card) !important; }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-green, .card table tbody tr.ev-green { background: var(--ev-green-bg) !important; box-shadow: inset -4px 0 0 var(--ev-green-bar), var(--shadow-card) !important; }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-finale {
         background: linear-gradient(180deg, rgba(255,159,10,0.10) 0%, rgba(255,55,95,0.075) 50%, rgba(175,82,222,0.10) 100%) !important;
         box-shadow: inset -4px 0 0 #AF52DE, var(--shadow-card) !important;
       }
-      .month-table tbody tr.next-highlight, .card table tbody tr.next-highlight {
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).next-highlight, .card table tbody tr.next-highlight {
+        background: linear-gradient(180deg, rgba(0, 122, 255, 0.11) 0%, rgba(0, 122, 255, 0.06) 100%) !important;
         box-shadow: inset -4px 0 0 var(--accent), 0 0 0 1.5px color-mix(in srgb, var(--accent) 34%, transparent), var(--shadow-card) !important;
       }
-      .roster-table tbody tr.gr-7, .card table tbody tr.gr-7 { background: var(--gr-7-bg) !important; box-shadow: inset -4px 0 0 var(--gr-7-bar), var(--shadow-card) !important; }
-      .roster-table tbody tr.gr-8, .card table tbody tr.gr-8 { background: var(--gr-8-bg) !important; box-shadow: inset -4px 0 0 var(--gr-8-bar), var(--shadow-card) !important; }
-      .roster-table tbody tr.gr-9, .card table tbody tr.gr-9 { background: var(--gr-9-bg) !important; box-shadow: inset -4px 0 0 var(--gr-9-bar), var(--shadow-card) !important; }
-      .roster-table tbody tr.gr-10, .card table tbody tr.gr-10 { background: var(--gr-10-bg) !important; box-shadow: inset -4px 0 0 var(--gr-10-bar), var(--shadow-card) !important; }
-      .roster-table tbody tr.gr-11, .card table tbody tr.gr-11 { background: var(--gr-11-bg) !important; box-shadow: inset -4px 0 0 var(--gr-11-bar), var(--shadow-card) !important; }
-      .roster-table tbody tr.gr-12, .card table tbody tr.gr-12 { background: var(--gr-12-bg) !important; box-shadow: inset -4px 0 0 var(--gr-12-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-7, .card table tbody tr.gr-7 { background: var(--gr-7-bg) !important; box-shadow: inset -4px 0 0 var(--gr-7-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-8, .card table tbody tr.gr-8 { background: var(--gr-8-bg) !important; box-shadow: inset -4px 0 0 var(--gr-8-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-9, .card table tbody tr.gr-9 { background: var(--gr-9-bg) !important; box-shadow: inset -4px 0 0 var(--gr-9-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-10, .card table tbody tr.gr-10 { background: var(--gr-10-bg) !important; box-shadow: inset -4px 0 0 var(--gr-10-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-11, .card table tbody tr.gr-11 { background: var(--gr-11-bg) !important; box-shadow: inset -4px 0 0 var(--gr-11-bar), var(--shadow-card) !important; }
+      .roster-table tbody tr:not(.grp-gap).gr-12, .card table tbody tr.gr-12 { background: var(--gr-12-bg) !important; box-shadow: inset -4px 0 0 var(--gr-12-bar), var(--shadow-card) !important; }
 
       .month-table tbody tr:not(.month-hdr-row) td,
       .roster-table tbody tr td,

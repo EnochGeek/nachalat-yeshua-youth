@@ -3528,14 +3528,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </div>
         </div>` : '';
 
-      html += `
+      if (state.schedView === 'calendar') {
+        html += `
         <div class="month-strip" role="tablist" aria-label="חודשי השנה">
-          ${state.schedView !== 'calendar' ? `<button class="m-pill ${state.monthFilter === 'all' ? 'active' : ''}" onclick="selectMonth('all')">כל השנה</button>` : ''}
           ${months.map(m => {
-            const isAct = (state.schedView === 'calendar' && state.calMonthIdx === m.idx) || (state.schedView !== 'calendar' && state.monthFilter === m.name);
+            const isAct = state.calMonthIdx === m.idx;
             return `<button class="m-pill is-${m.status} ${isAct ? 'active' : ''}" onclick="clickMonth('${m.name}',${m.idx})">${m.short}${m.count ? `<span class="m-cnt num">${m.count}</span>` : ''}</button>`;
           }).join('')}
-        </div>
+        </div>`;
+      }
+
+      html += `
 
         <div class="toolbar">
           <div class="search-box">

@@ -210,6 +210,7 @@
       font-size: 0.72rem; font-weight: 500; color: var(--ink-faint); display: block;
       letter-spacing: -0.005em;
     }
+    #helperMobBadge { display: none; }
 
     /* Native iOS Floating Pill Navigation Bar (locked center, zero width wiggle) */
     .top-nav {
@@ -1314,6 +1315,7 @@
       .brand-logo { width: 32px; height: 32px; border-radius: 10px; }
       .brand-title { font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .brand-tag { display: none; }
+      #helperMobBadge.is-on { display: inline-flex; font-size: 0.68rem; padding: 2px 7px; white-space: nowrap; }
       .top-actions { gap: 5px; }
       #primaryAddBtn { min-width: 0; padding: 0 12px; height: 33px; font-size: 0.77rem; border-radius: var(--pill); }
       .year-badge, .year-select { height: 33px; padding: 0 10px; font-size: 0.76rem; border-radius: var(--pill); }
@@ -2367,6 +2369,7 @@
       </nav>
 
       <div class="top-actions">
+        <span id="helperMobBadge" class="tag tag-warn">עוזר מדריך</span>
         <span id="yearBadge" class="year-badge">תשפ״ז</span>
         <select id="yearSelect" class="year-select" aria-label="שנת פעילות" style="display:none"></select>
         <button id="primaryAddBtn" class="btn btn-primary" type="button">+ אירוע</button>
@@ -3202,7 +3205,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       $('#configApiBtn').title = state.isLive ? 'מחובר חי ל-Google Sheets (לחצו להגדרות)' : 'חבר ל-Google Sheets';
 
       const bTag = $('.brand-tag');
-      if (bTag) bTag.textContent = isHelperMode() ? 'דאשבורד עוזר מדריך (גישה מוגבלת)' : 'דאשבורד מדריכים';
+      if (bTag) bTag.textContent = (isHelperMode() && !state.authRequired) ? 'דאשבורד עוזר מדריך (גישה מוגבלת)' : 'דאשבורד מדריכים';
+      const hMob = $('#helperMobBadge');
+      if (hMob) hMob.classList.toggle('is-on', isHelperMode() && !state.authRequired);
 
       const addBtn = $('#primaryAddBtn');
       if (isHelperMode()) {
@@ -4368,11 +4373,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <button class="seg-btn ${state.peopleSubView === 'roster' ? 'active' : ''}" onclick="setPeopleSubView('roster')">רשימת בני הנוער (${activeRoster.length})</button>
             <button class="seg-btn ${state.peopleSubView === 'birthdays' ? 'active' : ''}" onclick="setPeopleSubView('birthdays')">ימי הולדת בלבד (${allBdays.length})</button>
           </div>
-          ${isHelperMode()
-            ? `<span class="tag tag-muted">צפייה בלבד</span>`
-            : (state.peopleSubView === 'roster'
-              ? `<button class="btn btn-primary btn-xs" type="button" onclick="openPersonDrawer(null)">+ הוסף חניך</button>`
-              : `<button class="btn btn-primary btn-xs" type="button" onclick="openAddBirthdayModal()">+ עדכן יום הולדת</button>`)}
+          ${isHelperMode() ? `<span class="tag tag-muted">צפייה בלבד</span>` : ''}
         </div>`;
 
       if (state.peopleSubView === 'birthdays') {
@@ -4660,7 +4661,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const monthly = MONTHS_ORDER.map(m => {
         const l = allRows.filter(x => x.e.month === m);
         return {
-          month: m, short: m.slice(0,4),
+          month: m, short: (MONTHS_META.find(x => x.name === m) || {}).short || m.slice(0,4),
           alloc: Math.max(0, l.reduce((s, x) => s + x.m.effectiveTotal, 0)),
           act: Math.max(0, l.reduce((s, x) => s + x.m.totalAct, 0))
         };
@@ -4675,8 +4676,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       $('#appContent').innerHTML = `
         <div class="kpi-row">
           <div class="kpi"><div class="kpi-k">מסגרת שנתית</div><div class="kpi-v num">${fmtILS(totalBudget)}</div><div class="kpi-s num">${fmtILS(planned)} + ${fmtILS(spare)} ספייר</div></div>
-          <div class="kpi"><div class="kpi-k">${state.budgetMonth === 'all' ? 'תקציב מוקצה נטו' : 'מוקצה נטו (' + state.budgetMonth + ')'}</div><div class="kpi-v num" style="color:var(--gold)">${fmtILS(sumAllocTotal)}</div><div class="kpi-s num">הוצאות ${fmtILS(sumGrossAlloc)}${sumTotalCopay > 0 ? ` · הכנסה -${fmtILS(sumTotalCopay)}` : ''}</div></div>
-          <div class="kpi"><div class="kpi-k">${state.budgetMonth === 'all' ? 'יצא בפועל נטו' : 'בפועל נטו (' + state.budgetMonth + ')'}</div><div class="kpi-v num" style="color:var(--accent)">${fmtILS(sumActTotal)}</div><div class="kpi-s num">הוצאות ${fmtILS(sumGrossAct)}${sumTotalCopay > 0 ? ` · קיזוז -${fmtILS(sumTotalCopay)}` : ''}</div></div>
+          <div class="kpi"><div class="kpi-k">${state.budgetMonth === 'all' ? 'תקציב מוקצה נטו' : 'מוקצה נטו (' + state.budgetMonth + ')'}</div><div class="kpi-v num" style="color:var(--gold)">${fmtILS(sumAllocTotal)}</div><div class="kpi-s num">הוצאות ${fmtILS(sumGrossAlloc)}${sumTotalCopay > 0 ? ` · <span style="white-space:nowrap">הכנסה -${fmtILS(sumTotalCopay)}</span>` : ''}</div></div>
+          <div class="kpi"><div class="kpi-k">${state.budgetMonth === 'all' ? 'יצא בפועל נטו' : 'בפועל נטו (' + state.budgetMonth + ')'}</div><div class="kpi-v num" style="color:var(--accent)">${fmtILS(sumActTotal)}</div><div class="kpi-s num">הוצאות ${fmtILS(sumGrossAct)}${sumTotalCopay > 0 ? ` · <span style="white-space:nowrap">קיזוז -${fmtILS(sumTotalCopay)}</span>` : ''}</div></div>
           <div class="kpi"><div class="kpi-k">יתרה פנויה מול המוקצה</div><div class="kpi-v num" style="color:${remAlloc < 0 ? 'var(--danger)' : 'var(--ok)'}">${fmtILS(remAlloc)}</div><div class="kpi-s">${completed.length ? (netVar >= 0 ? `חיסכון +${fmtILS(netVar)} בשוטף` : `חריגה ${fmtILS(Math.abs(netVar))} בשוטף`) : 'יתרה לתכנון'}</div></div>
         </div>
 
@@ -4691,7 +4692,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="planned-mark" style="inset-inline-start:${plannedPct}%" title="תקציב מתוכנן: ${fmtILS(planned)}"></div>
           </div>
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.75rem;color:var(--ink-muted)" class="num">
-            <span>בפועל נטו: ${fmtILS(yearAct)} · מוקצה נטו: ${fmtILS(yearAlloc)}${yearTotalCopay > 0 ? ` · הכנסת השתתפות עצמית: -${fmtILS(yearTotalCopay)}` : ''}</span>
+            <span>בפועל נטו: ${fmtILS(yearAct)} · מוקצה נטו: ${fmtILS(yearAlloc)}${yearTotalCopay > 0 ? ` · <span style="white-space:nowrap">הכנסת השתתפות עצמית: -${fmtILS(yearTotalCopay)}</span>` : ''}</span>
             <span>קו מתוכנן: ${fmtILS(planned)}</span>
           </div>
         </div>
@@ -5731,7 +5732,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     };
 
     window.openApiConfigModal = () => {
-      if (isHelperMode() && state.isLive) {
+      if (isHelperMode() && state.isLive && !state.authRequired) {
         openModal(`<div class="modal-head"><h2>פרטי חיבור</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
           <p style="margin:0 0 14px;font-size:.86rem;color:var(--ink-muted)">מחובר חי בתור <strong>עוזר מדריך</strong> (גישה מוגבלת: עדכון שיבוצים והוצאות מהיום והלאה, פרטים אישיים לצפייה בלבד).</p>
           <div class="sheet-sticky-foot">

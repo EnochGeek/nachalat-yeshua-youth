@@ -1604,6 +1604,8 @@
         display: flex !important;
         padding-top: 6px !important;
       }
+      .roster-table tbody tr.mob-expanded td.mob-sec-father { grid-column: 1 / 2 !important; }
+      .roster-table tbody tr.mob-expanded td.mob-sec-mother { grid-column: 2 / -1 !important; }
       .roster-table tbody tr.mob-expanded td.mob-sec-bday { grid-column: 1 / 2 !important; }
       .roster-table tbody tr.mob-expanded td.mob-sec-consent { grid-column: 2 / -1 !important; }
       .roster-table tbody td.mob-acc-cell {
@@ -4615,8 +4617,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                     <strong class="youth-name">${esc(getPersonFullName(p))}</strong>
                   </td>
                   <td data-label="כיתה" class="mob-roster-grade"><span class="grade-pill ${gradeColorClass(p.grade)}">${esc(p.grade || '—')}</span></td>
-                  <td data-label="אבא" class="mob-sec">${renderParentCell(p.fatherName, p.fatherPhone)}</td>
-                  <td data-label="אמא" class="mob-sec">${renderParentCell(p.motherName, p.motherPhone)}</td>
+                  <td data-label="אבא" class="mob-sec mob-sec-father">${renderParentCell(p.fatherName, p.fatherPhone)}</td>
+                  <td data-label="אמא" class="mob-sec mob-sec-mother">${renderParentCell(p.motherName, p.motherPhone)}</td>
                   <td data-label="תאריך לידה" class="num mob-sec mob-sec-bday" style="white-space:nowrap">${p.birthMonth && p.birthDay ? `<span class="tag tag-gold" dir="${p.birthYear ? 'ltr' : 'rtl'}">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
                   <td data-label="אישור הורים" class="mob-sec mob-sec-consent" onclick="event.stopPropagation()">
                     ${ro

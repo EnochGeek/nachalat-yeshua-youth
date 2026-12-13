@@ -378,8 +378,8 @@ function handleGetData(requestedYear, token) {
       }
     };
 
-    // אבטחה בצד השרת: שדות תקציב, הערות פנימיות ושמות נרשמים מוחזרים רק לצוות מאומת!
-    if (isStaff) {
+    // אבטחה בצד השרת: שדות תקציב והערות מוחזרים לצוות ועוזרי מדריך; שמות נרשמים רק למדריכים
+    if (isStaffOrHelper) {
       const onRaw = cols.ongoing !== -1 ? String(row[cols.ongoing] || '').trim() : '';
       const otRaw = cols.other !== -1 ? String(row[cols.other] || '').trim() : '';
       const cpRaw = cols.copay !== -1 ? String(row[cols.copay] || '').trim() : '';
@@ -392,7 +392,7 @@ function handleGetData(requestedYear, token) {
       item.copayNum = parseMoney(cpRaw);
       item.classification = clRaw;
       item.notes = notesAll;
-      item.rsvp.list = rsvpInfo.list;
+      if (isStaff) item.rsvp.list = rsvpInfo.list;
     }
 
     events.push(item);

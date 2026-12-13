@@ -2669,8 +2669,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     function getProjectedRoster() {
       return state.roster.map(getProjectedPerson);
     }
-    function getActiveRosterOptions() {
-      const active = getProjectedRoster().filter(p => p.active !== false);
+    function getActiveRosterOptions(opts = {}) {
+      const active = getProjectedRoster().filter(p => p.active !== false && (!opts.helpersOnly || p.isHelper));
       const firstCounts = {};
       active.forEach(p => { const f = (p.firstName || '').trim(); firstCounts[f] = (firstCounts[f] || 0) + 1; });
       return active.map(p => {
@@ -3838,6 +3838,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       toast(`${getPersonFullName(p)}: אישור הורים ${p.parentConsent ? 'אושר ✓' : 'סומן כחסר'}`);
       renderAll();
     };
+    window.toggleHelperRole = async id => {
+      const p = state.roster.find(x => x.id === id);
+      if (!p) return;
+      p.isHelper = !p.isHelper;
+      persistRoster();
+      if (state.isLive && state.apiUrl) {
+        try { await apiPost({ action: 'updatePerson', token: state.token, person: p }); } catch (_) {}
+      }
+      toast(`${getPersonFullName(p)}: ${p.isHelper ? 'סומן כעוזר מדריך ✓' : 'הוסר מעוזרי מדריך'}`);
+      renderAll();
+    };
     window.deleteCustomBirthday = async id => {
       if (state.isLive && state.apiUrl) {
         const res = await apiPost({ action: 'deleteBirthday', token: state.token, id });
@@ -3951,11 +3962,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="field"><label>טלפון אמא</label><input name="motherPhone" dir="ltr" value="${esc(p.motherPhone)}" placeholder="050-000-0000" /></div>
           </div>
           <div class="field"><label>תאריך לידה (dd/mm/yyyy)</label><div id="personBdayPicker"></div></div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:600;cursor:pointer;padding:4px 0">
-            <input type="checkbox" name="parentConsent" ${p.parentConsent ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent)" />
-            קיים אישור הורים חתום
-          </label>
-          <div class="field"><label>הערות</label><textarea name="note" rows="2" placeholder="אלרגיות, העדפות, הערות למדריכים...">${esc(p.note || '')}</textarea></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;padding:4px 0">
+            <label style="display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:600;cursor:pointer">
+              <input type="checkbox" name="parentConsent" ${p.parentConsent ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent)" />
+              קיים אישור הורים חתום
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:600;cursor:pointer">
+              <input type="checkbox" name="isHelper" ${p.isHelper ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent)" />
+              עוזר/ת מדריך
+            </label>
+          </div>
+          <div class="field"><label>הערות / רגישויות</label><textarea name="note" rows="2" placeholder="רגישויות, אלרגיות, העדפות, הערות למדריכים...">${esc(p.note || '')}</textarea></div>
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">${isNew ? 'הוסף לרשימת הנוער' : 'שמור שינויים'}</button>
             ${!isNew ? `<button class="btn btn-outline" type="button" id="delPersonBtn" style="color:var(--danger);height:40px">מחק</button>` : ''}
@@ -4004,6 +4021,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           birthDay: nextBirthDay,
           birthYear: nextBirthYear,
           parentConsent: fd.get('parentConsent') === 'on',
+          isHelper: fd.get('isHelper') === 'on',
           note: String(fd.get('note') || '').trim()
         };
         if (existing) Object.assign(existing, rec);
@@ -4223,10 +4241,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const consentCnt = activeRoster.filter(p => p.parentConsent).length;
       const gradeSummary = GRADES_ORDER.map(g => `${g}:${activeRoster.filter(p => p.grade === g).length}`).join(' · ');
 
+      const helperCount = activeRoster.filter(p => p.isHelper).length;
       const q = state.peopleSearch.trim().toLowerCase();
       const pf = state.peopleFilters;
       const filtered = projRoster.filter(p => {
         if (state.peopleGrade === 'inactive') { if (p.active !== false) return false; }
+        else if (state.peopleGrade === 'helpers') { if (p.active === false || !p.isHelper) return false; }
         else {
           if (p.active === false) return false;
           if (state.peopleGrade !== 'all' && p.grade !== state.peopleGrade) return false;
@@ -4304,7 +4324,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       };
 
       const bdayBadge = pf.birthMonthNum === 'all' ? '' : (typeof pf.birthMonthNum === 'number' ? String(pf.birthMonthNum) : (pf.birthMonthNum === 'has' ? '✓' : '—'));
-      const gradeBadge = state.peopleGrade === 'all' ? '' : (state.peopleGrade === 'inactive' ? 'לא פעיל' : state.peopleGrade);
+      const gradeBadge = state.peopleGrade === 'all' ? '' : (state.peopleGrade === 'inactive' ? 'לא פעיל' : (state.peopleGrade === 'helpers' ? 'עוזרי מדריך' : state.peopleGrade));
       const consentBadge = pf.consent === 'all' ? '' : (pf.consent === 'yes' ? '✓' : 'חסר');
       const fatherBadge = pf.fatherPhone === 'all' ? '' : (pf.fatherPhone === 'has' ? '✓' : 'חסר');
       const motherBadge = pf.motherPhone === 'all' ? '' : (pf.motherPhone === 'has' ? '✓' : 'חסר');
@@ -4319,13 +4339,14 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         </div>
 
         <div class="toolbar">
-          <div class="search-box">${SEARCH_SVG}<input id="peopleSearch" type="search" value="${esc(state.peopleSearch)}" placeholder="חיפוש חניך, הורה או טלפון..." /></div>
+          <div class="search-box">${SEARCH_SVG}<input id="peopleSearch" type="search" value="${esc(state.peopleSearch)}" placeholder="חיפוש חניך, הורה, רגישות או טלפון..." /></div>
           <div class="month-strip" style="padding:0">
             <button class="m-pill ${state.peopleGrade === 'all' ? 'active' : ''}" onclick="setPeopleGrade('all')">הכל <span class="m-cnt num">${activeRoster.length}</span></button>
             ${GRADES_ORDER.map(g => {
               const c = activeRoster.filter(p => p.grade === g).length;
               return `<button class="m-pill ${state.peopleGrade === g ? 'active' : ''}" onclick="setPeopleGrade('${g.replace(/'/g,"\\'")}')"><i class="gr-dot" style="background:${gradeBarVar(g)}"></i>${g}<span class="m-cnt num">${c}</span></button>`;
             }).join('')}
+            <button class="m-pill ${state.peopleGrade === 'helpers' ? 'active' : ''}" onclick="setPeopleGrade('helpers')">עוזרי מדריך <span class="m-cnt num">${helperCount}</span></button>
             ${inactiveCount ? `<button class="m-pill is-past ${state.peopleGrade === 'inactive' ? 'active' : ''}" onclick="setPeopleGrade('inactive')">לא פעילים <span class="m-cnt num">${inactiveCount}</span></button>` : ''}
           </div>
         </div>
@@ -4337,7 +4358,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         </div>` : ''}
 
         <div class="roster-split-wrap"><table class="roster-table">
-          <colgroup><col style="width:19%"/><col style="width:9%"/><col style="width:22%"/><col style="width:22%"/><col style="width:15%"/><col style="width:13%"/></colgroup>
+          <colgroup><col style="width:16%"/><col style="width:7%"/><col style="width:17%"/><col style="width:17%"/><col style="width:12%"/><col style="width:9%"/><col style="width:9%"/><col style="width:13%"/></colgroup>
           <thead><tr>
             ${thBtn('name', 'שם מלא')}
             ${thBtn('grade', 'כיתה', gradeBadge)}
@@ -4345,16 +4366,18 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             ${thBtn('mother', 'אמא', motherBadge)}
             ${thBtn('birthday', 'תאריך לידה', bdayBadge)}
             ${thBtn('consent', 'אישור הורים', consentBadge)}
+            <th>עוזר מדריך</th>
+            <th>הערות / רגישויות</th>
           </tr></thead><tbody>${filtered.length ? (() => {
             const splitByGrade = ps.col === 'grade';
-            const rowsHtml = ['<tr class="grp-gap" aria-hidden="true"><td colspan="6"></td></tr>'];
+            const rowsHtml = ['<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>'];
             filtered.forEach((p, idx) => {
               const prev = idx > 0 ? filtered[idx - 1] : null;
               const nextP = idx < filtered.length - 1 ? filtered[idx + 1] : null;
               const isFirst = !prev || (splitByGrade && prev.grade !== p.grade);
               const isLast = !nextP || (splitByGrade && nextP.grade !== p.grade);
               if (idx > 0 && isFirst) {
-                rowsHtml.push('<tr class="grp-gap" aria-hidden="true"><td colspan="6"></td></tr>');
+                rowsHtml.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
               }
               const gCls = p.active === false ? '' : gradeColorClass(p.grade);
               const mNum = getPersonBirthMonthNum(p);
@@ -4362,7 +4385,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                 <tr class="${p.active === false ? 'past-row' : gCls} ${isFirst ? 'grp-first' : ''} ${isLast ? 'grp-last' : ''}" onclick="openPersonDrawer('${p.id}')">
                   <td data-label="שם מלא">
                     <strong class="youth-name">${esc(getPersonFullName(p))}</strong>
-                    ${p.note ? `<div style="font-size:.72rem;color:var(--ink-faint)">${esc(p.note)}</div>` : ''}
                   </td>
                   <td data-label="כיתה"><span class="grade-pill ${gradeColorClass(p.grade)}">${esc(p.grade || '—')}</span></td>
                   <td data-label="אבא">${renderParentCell(p.fatherName, p.fatherPhone)}</td>
@@ -4371,10 +4393,16 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   <td data-label="אישור הורים" onclick="event.stopPropagation()">
                     <button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>
                   </td>
+                  <td data-label="עוזר מדריך" onclick="event.stopPropagation()">
+                    <button class="consent-btn ${p.isHelper ? 'ok' : ''}" type="button" onclick="toggleHelperRole('${p.id}')">${p.isHelper ? '✓ עוזר מדריך' : '—'}</button>
+                  </td>
+                  <td data-label="הערות / רגישויות" data-full="1" style="font-size:.78rem;color:var(--ink-muted)">
+                    ${p.note ? esc(p.note) : '<span style="color:var(--ink-faint)">—</span>'}
+                  </td>
                 </tr>`);
             });
             return rowsHtml.join('');
-          })() : `<tr class="grp-gap" aria-hidden="true"><td colspan="6"></td></tr><tr class="grp-first grp-last"><td colspan="6" style="text-align:center;padding:28px;color:var(--ink-muted);cursor:default"><strong>לא נמצאו חניכים בסינון זה</strong> · <button type="button" class="btn btn-ghost btn-xs" onclick="clearPeopleFilters()">איפוס סינון</button></td></tr>`}</tbody></table></div>`;
+          })() : `<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr><tr class="grp-first grp-last"><td colspan="8" style="text-align:center;padding:28px;color:var(--ink-muted);cursor:default"><strong>לא נמצאו חניכים בסינון זה</strong> · <button type="button" class="btn btn-ghost btn-xs" onclick="clearPeopleFilters()">איפוס סינון</button></td></tr>`}</tbody></table></div>`;
 
       $('#peopleSearch')?.addEventListener('input', e => { state.peopleSearch = e.target.value; renderAll(); const n = $('#peopleSearch'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
     }
@@ -4697,7 +4725,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     }
 
     function mountClosedDutyPicker(container, initialList, opts = {}) {
-      const rosterOpts = getActiveRosterOptions();
+      const rosterOpts = getActiveRosterOptions({ helpersOnly: Boolean(opts.helpersOnly) });
       const rosterLabels = new Set(rosterOpts.map(o => o.label));
       let selected = [...initialList];
       let filterQ = '';
@@ -4717,11 +4745,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               <div class="picker-selected" style="flex:1">
                 ${selected.length
                   ? selected.map(name => `<span class="picker-chip ${rosterLabels.has(name) ? '' : 'legacy'}">${esc(name)}<button type="button" data-rm="${esc(name)}" title="הסר">✕</button></span>`).join('')
-                  : `<span class="picker-placeholder">טרם נבחרו חניכים מהרשימה</span>`}
+                  : `<span class="picker-placeholder">${opts.helpersOnly ? 'טרם נבחרו עוזרי מדריך' : 'טרם נבחרו חניכים מהרשימה'}</span>`}
               </div>
-              ${!opts.alwaysOpen ? `<button type="button" class="btn btn-outline btn-xs" data-toggle-panel>${isExpanded ? 'סגור רשימה ▴' : 'בחר מרשימת הנוער ▾'}</button>` : ''}
+              ${!opts.alwaysOpen ? `<button type="button" class="btn btn-outline btn-xs" data-toggle-panel>${isExpanded ? 'סגור רשימה ▴' : (opts.helpersOnly ? 'בחר מעוזרי המדריך ▾' : 'בחר מרשימת הנוער ▾')}</button>` : ''}
             </div>
-            ${isExpanded || opts.alwaysOpen ? `
+            ${opts.helpersOnly && !rosterOpts.length && (isExpanded || opts.alwaysOpen) ? `<div class="picker-panel" style="padding:10px;font-size:.82rem;color:var(--ink-muted)">טרם סומנו עוזרי מדריך בלשונית ״פרטים אישיים״.</div>` : ''}
+            ${(isExpanded || opts.alwaysOpen) && (!opts.helpersOnly || rosterOpts.length) ? `
               <div class="picker-panel">
                 <div class="picker-filter-row">
                   <input type="search" class="picker-search" data-psearch value="${esc(filterQ)}" placeholder="סינון לפי שם מרשימת הנוער..." />
@@ -5235,7 +5264,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const contentPicker = mountContentPicker($('#drawerContentPicker'), ev.content, ev.event);
       const foodPicker = mountClosedDutyPicker($('#drawerFoodPicker'), parseDutySelection(ev.food));
       const dishesPicker = mountClosedDutyPicker($('#drawerDishesPicker'), parseDutySelection(ev.dishes));
-      const helpersPicker = mountClosedDutyPicker($('#drawerHelpersPicker'), parseDutySelection(ev.helpers));
+      const helpersPicker = mountClosedDutyPicker($('#drawerHelpersPicker'), parseDutySelection(ev.helpers), { helpersOnly: true });
 
       $('#editRowForm')?.addEventListener('submit', async e => {
         e.preventDefault();
@@ -5357,20 +5386,25 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         });
       };
 
-      const picker = mountClosedDutyPicker($('#volPickerMount'), draft[activeField], {
-        alwaysOpen: true,
-        onChange: sel => { draft[activeField] = [...sel]; updateCounts(); }
-      });
+      let picker = null;
+      const mountVolPicker = () => {
+        picker = mountClosedDutyPicker($('#volPickerMount'), draft[activeField], {
+          alwaysOpen: true,
+          helpersOnly: activeField === 'helpers',
+          onChange: sel => { draft[activeField] = [...sel]; updateCounts(); }
+        });
+      };
+      mountVolPicker();
 
       $$('#volRoleTabs [data-role]').forEach(btn => btn.addEventListener('click', () => {
         activeField = btn.getAttribute('data-role');
         $$('#volRoleTabs [data-role]').forEach(b => b.classList.toggle('active', b === btn));
-        picker.setSelected(draft[activeField]);
+        mountVolPicker();
       }));
 
       $('#clearVolBtn').addEventListener('click', () => {
         draft[activeField] = [];
-        picker.setSelected([]);
+        if (picker) picker.setSelected([]);
         updateCounts();
       });
 

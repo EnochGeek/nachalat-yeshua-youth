@@ -755,6 +755,7 @@ function readRosterSheet() {
       }
       const consent = Boolean(r[8] && ['לא', 'חסר', '-', '0', 'false'].indexOf(r[8]) === -1);
       const statusStr = r[10] || '';
+      const isHelper = Boolean(r[11] && ['לא', '-', '0', 'false', ''].indexOf(String(r[11]).trim()) === -1);
       let isActive = !belowInactiveHeader;
       if (statusStr === 'לא פעיל') isActive = false;
       else if (statusStr === 'פעיל') isActive = true;
@@ -775,6 +776,7 @@ function readRosterSheet() {
         birthDateRaw: bRaw,
         parentConsent: consent,
         active: isActive,
+        isHelper: isHelper,
         note: r[9] || ''
       });
     }
@@ -789,7 +791,7 @@ function sortRosterSheet(sheet, matchFirst, matchLast, matchGrade) {
   const values = sheet.getDataRange().getValues();
   if (values.length < 2) return 2;
 
-  const numCols = Math.max(values[0].length, 11);
+  const numCols = Math.max(values[0].length, 12);
   const activeRows = [];
   const inactiveRows = [];
   let belowInactiveHeader = false;
@@ -978,9 +980,12 @@ function handleUpsertPerson(payload, isNew) {
     const sheet = ss.getSheetByName(ROSTER_DETAILS_TAB);
     if (!sheet) return { ok: false, error: 'לשונית "' + ROSTER_DETAILS_TAB + '" לא נמצאה.' };
 
-    // Ensure column K header exists
+    // Ensure column K & L headers exist
     if (sheet.getLastColumn() < 11 || !cleanBidiStr(sheet.getRange(1, 11).getValue())) {
       sheet.getRange(1, 11).setValue('סטטוס').setFontWeight('bold');
+    }
+    if (sheet.getLastColumn() < 12 || !cleanBidiStr(sheet.getRange(1, 12).getValue())) {
+      sheet.getRange(1, 12).setValue('עוזר מדריך').setFontWeight('bold');
     }
 
     let bText = p.birthDateRaw || '';
@@ -1005,7 +1010,8 @@ function handleUpsertPerson(payload, isNew) {
       bText,
       p.parentConsent ? 'מאושר' : '',
       p.note || '',
-      isActive ? 'פעיל' : 'לא פעיל'
+      isActive ? 'פעיל' : 'לא פעיל',
+      p.isHelper ? 'עוזר מדריך' : ''
     ];
 
     const targetRow = Number(p.row);

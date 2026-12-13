@@ -4791,29 +4791,29 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
             <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
-                ${hasAct ? `<button type="button" class="budget-val-btn num money-act" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${fmtILS(m.actOngoingNum)}</button>` : ''}
-                <div class="inline-money" ${hasAct ? 'style="display:none"' : ''}>
+                ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasAct ? 'money-act' : ''}" style="${!hasAct ? 'color:var(--ink-muted)' : ''}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasAct ? fmtILS(m.actOngoingNum) : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—')}</button>` : ''}
+                <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${inpId}" type="number" step="0.01" min="0" value="${hasAct ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
                 </div>` : `<span class="num" style="color:var(--ink-muted)">${hasAct ? fmtILS(m.actOngoingNum) : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—')}</span>`}
             </td>
             <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
-                ${hasSpVal ? `<button type="button" class="budget-val-btn num" style="color:var(--gold);font-weight:700" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${fmtILS(m.special)}</button>` : ''}
-                <div class="inline-money" ${hasSpVal ? 'style="display:none"' : ''}>
+                ${hasAnyEntered ? `<button type="button" class="budget-val-btn num" style="${hasSpVal ? 'color:var(--gold);font-weight:700' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasSpVal ? fmtILS(m.special) : '—'}</button>` : ''}
+                <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${spId}" type="number" step="0.01" min="0" value="${hasSpVal ? m.special : ''}" placeholder="0" style="${hasSpVal ? 'border-color:var(--gold-line);color:var(--gold);font-weight:700' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
                 </div>` : `<span class="num" style="color:var(--ink-muted)">${hasSpVal ? fmtILS(m.special) : '—'}</span>`}
             </td>
             <td data-label="פירוט הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
-                ${hasSpNote ? `<button type="button" class="budget-val-btn" style="font-size:.82rem;font-weight:600" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${esc(e.classification)}</button>` : ''}
-                <div class="inline-text" ${hasSpNote ? 'style="display:none"' : ''}>
+                ${hasAnyEntered ? `<button type="button" class="budget-val-btn" style="font-size:.82rem;${hasSpNote ? 'font-weight:600' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasSpNote ? esc(e.classification) : '—'}</button>` : ''}
+                <div class="inline-text" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${spNoteId}" type="text" value="${esc(e.classification || '')}" placeholder="למשל: ציוד / כיבוד..." style="${hasSpNote ? 'border-color:var(--gold-line);font-weight:600' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
                 </div>` : `<span style="font-size:.78rem;color:var(--ink-muted)">${esc(e.classification || '—')}</span>`}
             </td>
             <td data-label="השתתפות עצמית (הכנסה)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
-                ${hasCop ? `<button type="button" class="budget-val-btn num money-in" style="color:var(--ok);font-weight:700" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${fmtILS(m.copay)}</button>` : ''}
-                <div class="inline-money" ${hasCop ? 'style="display:none"' : ''}>
+                ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasCop ? 'money-in' : ''}" style="${hasCop ? 'color:var(--ok);font-weight:700' : 'color:var(--ink-faint)'}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasCop ? fmtILS(m.copay) : '—'}</button>` : ''}
+                <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${copId}" type="number" step="0.01" min="0" value="${hasCop ? m.copay : ''}" placeholder="0" style="${hasCop ? 'border-color:var(--ok);color:var(--ok);font-weight:700' : ''}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
                 </div>` : `<span class="num" style="color:var(--ink-muted)">${hasCop ? fmtILS(m.copay) : '—'}</span>`}
             </td>

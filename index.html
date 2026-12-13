@@ -2785,7 +2785,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       let actOngoing = null;
       if (ov.actOngoing !== undefined) actOngoing = ov.actOngoing;
-      else if (ev.isPast && rawOn > 0) actOngoing = rawOn;
+      else if (String(ev.ongoingRaw || '').trim() === '0') actOngoing = 0;
+      else if (ev.isPast && (rawOn > 0 || rawOther > 0 || rawCopay > 0)) actOngoing = rawOn;
 
       const hasActual = actOngoing !== null;
       const actOngoingNum = hasActual ? Number(actOngoing) : 0;

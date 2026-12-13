@@ -2438,7 +2438,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     const state = {
       apiUrl: storeGet('ny_gas_url', '') || DEFAULT_APPS_SCRIPT_URL,
       isLive: false,
-      token: sessGet('ny_staff_token', ''),
+      token: storeGet('ny_staff_token', '') || sessGet('ny_staff_token', ''),
+      authRequired: false,
       years: [],
       year: 'תשפ״ז',
       events: [],
@@ -2473,7 +2474,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       extraCopay: safeJSON('ny_extra_copay', {}),
       expandedMobRows: new Set(),
       rosterBaseYear: 2026,
-      role: (new URLSearchParams(location.search).get('role') === 'helper') ? 'helper' : sessGet('ny_user_role', 'staff')
+      role: (new URLSearchParams(location.search).get('role') === 'helper') ? 'helper' : (storeGet('ny_user_role', '') || sessGet('ny_user_role', 'staff'))
     };
 
     const isHelperMode = () => state.role === 'helper';
@@ -3079,8 +3080,26 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const res = await apiGet({ action: 'getData', year: targetYear, token: state.token });
           if (res && res.ok) {
             state.isLive = true;
+            if (res.role === 'youth') {
+              state.authRequired = true;
+              state.token = '';
+              storeDel('ny_staff_token');
+              sessSet('ny_staff_token', '');
+              const addBtn = $('#primaryAddBtn');
+              if (addBtn) addBtn.style.display = 'none';
+              $('#syncDot').classList.add('live');
+              $('#appContent').innerHTML = `<div class="empty" style="margin-top:24px">
+                <strong>נדרשת סיסמת כניסה</strong>
+                <p style="margin:6px 0 14px;font-size:.86rem;color:var(--ink-muted)">הזינו סיסמת מדריך (גישה מלאה) או סיסמת עוזר מדריך (גישה מוגבלת).</p>
+                <button class="btn btn-primary" type="button" onclick="openLoginModal()">הזנת סיסמה</button>
+              </div>`;
+              openLoginModal();
+              return;
+            }
+            state.authRequired = false;
             if (new URLSearchParams(location.search).get('role') !== 'helper' && (res.role === 'helper' || res.role === 'staff')) {
               state.role = res.role;
+              storeSet('ny_user_role', res.role);
               sessSet('ny_user_role', res.role);
             }
             const liveYears = (res.years || ['תשפ״ז']).filter(y => (YEAR_START[y] || 2026) >= 2026);
@@ -5594,6 +5613,52 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       });
     };
 
+    window.openLoginModal = () => {
+      openModal(`<div class="modal-head"><h2>כניסה ללו״ז נוער נחלת ישוע</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
+        <p style="margin:0 0 12px;font-size:.85rem;color:var(--ink-muted)">הזינו סיסמת <strong>מדריך</strong> (גישה מלאה) או סיסמת <strong>עוזר מדריך</strong> (שיבוצים והוצאות מהיום והלאה).</p>
+        <form id="loginForm" class="form-grid">
+          <div class="field"><label>סיסמה</label><input id="loginPwInput" name="pw" type="password" autocomplete="current-password" placeholder="הזינו סיסמה..." required /></div>
+          <div id="loginErr" style="display:none;color:var(--danger);font-size:.82rem;font-weight:600"></div>
+          <div class="sheet-sticky-foot">
+            <button id="loginSubmitBtn" class="btn btn-primary" type="submit" style="flex:1;height:42px">כניסה</button>
+          </div>
+        </form>`);
+      setTimeout(() => $('#loginPwInput')?.focus(), 50);
+      $('#loginForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const pw = String(new FormData(e.target).get('pw') || '').trim();
+        const errEl = $('#loginErr');
+        const btn = $('#loginSubmitBtn');
+        if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+        if (btn) { btn.disabled = true; btn.textContent = 'בודק...'; }
+        try {
+          const r = await apiPost({ action: 'login', password: pw });
+          if (r && r.ok && r.token) {
+            state.token = r.token;
+            storeSet('ny_staff_token', r.token);
+            sessSet('ny_staff_token', r.token);
+            state.role = r.role || 'staff';
+            storeSet('ny_user_role', state.role);
+            sessSet('ny_user_role', state.role);
+            closeModal();
+            toast(state.role === 'helper' ? 'התחברת כעוזר מדריך (גישה מוגבלת)' : 'התחברת כמדריך (גישה מלאה)');
+            await loadData(state.year);
+            return;
+          }
+          if (errEl) {
+            errEl.textContent = (r && r.error) || 'סיסמה שגויה. נסו שוב.';
+            errEl.style.display = 'block';
+          }
+        } catch (_) {
+          if (errEl) {
+            errEl.textContent = 'שגיאת חיבור לשרת. נסו שוב.';
+            errEl.style.display = 'block';
+          }
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'כניסה'; }
+      });
+    };
+
     window.openApiConfigModal = () => {
       openModal(`<div class="modal-head"><h2>חיבור ל-Google Sheets</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
         <p style="margin:0 0 12px;font-size:.83rem;color:var(--ink-muted)">הדביקו את כתובת ה-Web App מ-Apps Script (מסתיימת ב-<code>/exec</code>).</p>
@@ -5608,6 +5673,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </div>
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור והתחבר</button>
+            ${state.token ? `<button class="btn btn-outline" type="button" id="logoutApiBtn" style="height:40px;color:var(--danger)">התנתק</button>` : ''}
             <button class="btn btn-outline" type="button" id="clrApi" style="height:40px">נתונים מקומיים</button>
           </div>
         </form>`);
@@ -5619,21 +5685,41 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         if (u) storeSet('ny_gas_url', u); else storeDel('ny_gas_url');
         const chosenRole = fd.role === 'helper' ? 'helper' : 'staff';
         state.role = chosenRole;
+        storeSet('ny_user_role', chosenRole);
         sessSet('ny_user_role', chosenRole);
         if (u && fd.pw) {
           try {
             const r = await apiPost({ action: 'login', password: fd.pw });
             if (r.ok && r.token) {
               state.token = r.token;
+              storeSet('ny_staff_token', r.token);
               sessSet('ny_staff_token', r.token);
               if (r.role) {
                 state.role = r.role;
+                storeSet('ny_user_role', r.role);
                 sessSet('ny_user_role', r.role);
               }
+            } else if (r && r.error) {
+              toast(r.error);
             }
           } catch (_) {}
         }
         closeModal(); await loadData(state.year);
+      });
+      $('#logoutApiBtn')?.addEventListener('click', async () => {
+        const oldTok = state.token;
+        state.token = '';
+        state.role = 'staff';
+        storeDel('ny_staff_token');
+        sessSet('ny_staff_token', '');
+        storeDel('ny_user_role');
+        sessSet('ny_user_role', 'staff');
+        if (state.apiUrl && oldTok) {
+          try { await apiPost({ action: 'logout', token: oldTok }); } catch (_) {}
+        }
+        closeModal();
+        toast('התנתקת מהמערכת');
+        await loadData(state.year);
       });
       $('#clrApi').addEventListener('click', async () => { state.apiUrl = ''; storeDel('ny_gas_url'); closeModal(); await loadData(state.year); });
     };

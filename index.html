@@ -1341,6 +1341,7 @@
         --accent: #5C7AFF;
         --accent-soft: rgba(92, 122, 255, 0.18);
       }
+      input, select, textarea, .picker-search { font-size: 16px !important; }
       .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
       .kpi { padding: 13px 14px; border-radius: 20px; border: none; box-shadow: var(--shadow-card); }
       .kpi-k { font-size: 0.78rem; }
@@ -4836,10 +4837,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         }));
         container.querySelectorAll('[data-opt]').forEach(btn => btn.addEventListener('click', () => {
           const val = btn.getAttribute('data-opt');
+          const hadSearch = Boolean(filterQ);
           if (selected.includes(val)) selected = selected.filter(x => x !== val);
           else selected.push(val);
+          filterQ = '';
           opts.onChange?.(selected);
           render();
+          if (hadSearch) container.querySelector('[data-psearch]')?.focus();
         }));
         const sInp = container.querySelector('[data-psearch]');
         if (sInp) {

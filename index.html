@@ -1525,6 +1525,16 @@
         position: relative;
         box-shadow: var(--shadow-card) !important;
       }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).par-head {
+        margin-bottom: 0 !important;
+        border-end-start-radius: 0 !important;
+        border-end-end-radius: 0 !important;
+        border-bottom: 1.5px dashed var(--border-strong) !important;
+      }
+      .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).par-sub {
+        border-start-start-radius: 0 !important;
+        border-start-end-radius: 0 !important;
+      }
       .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-purple, .card table tbody tr.ev-purple { background: var(--ev-purple-bg) !important; box-shadow: inset -4px 0 0 var(--ev-purple-bar), var(--shadow-card) !important; }
       .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-blue, .card table tbody tr.ev-blue { background: var(--ev-blue-bg) !important; box-shadow: inset -4px 0 0 var(--ev-blue-bar), var(--shadow-card) !important; }
       .month-table tbody tr:not(.month-hdr-row):not(.grp-gap).ev-red, .card table tbody tr.ev-red { background: var(--ev-red-bg) !important; box-shadow: inset -4px 0 0 var(--ev-red-bar), var(--shadow-card) !important; }

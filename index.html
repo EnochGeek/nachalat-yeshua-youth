@@ -2189,6 +2189,22 @@
     .dp-val.placeholder { color: var(--ink-faint); font-weight: 500; }
     .dp-sub-lbl { font-size: 0.75rem; color: var(--ink-muted); font-weight: 500; }
     .dp-trigger-right { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); flex-shrink: 0; }
+    .dp-trigger:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3.5px var(--accent-soft); }
+    .dp-trigger.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(255,59,48,0.14); }
+    .dp-input {
+      border: none; background: transparent; outline: none; padding: 0; margin: 0;
+      width: 108px; max-width: 100%; font-variant-numeric: tabular-nums;
+      direction: ltr; unicode-bidi: isolate; text-align: left;
+      font-size: 0.92rem; font-weight: 600; color: var(--ink); letter-spacing: 0.01em;
+    }
+    .dp-input::placeholder { color: var(--ink-faint); font-weight: 500; }
+    .dp-cal-btn {
+      width: 30px; height: 30px; border-radius: 9px; border: none;
+      background: transparent; color: var(--ink-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .dp-cal-btn:hover { background: var(--surface-subtle); color: var(--accent); }
     .dp-clear-x {
       width: 22px; height: 22px; border-radius: 50%; border: none;
       background: var(--surface-subtle); color: var(--ink-muted);
@@ -5274,6 +5290,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       let viewMonth = selected ? selected.month : (opts.defaultViewMonth || (now.getMonth() + 1));
       let yearPageStart = Math.floor(viewYear / 16) * 16;
       let dirty = false;
+      let inputText = selected ? formatPartsDDMMYYYY(selected) : '';
+      let isInvalid = false;
       const allowClear = Boolean(opts.allowClear);
       const placeholder = opts.placeholder || 'dd/mm/yyyy';
 
@@ -5294,6 +5312,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       const pickDate = (y, m, d) => {
         selected = { year: y, month: m, day: d };
+        inputText = formatPartsDDMMYYYY(selected);
+        isInvalid = false;
         viewYear = y;
         viewMonth = m;
         dirty = true;
@@ -5394,29 +5414,77 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
         container.innerHTML = `
           <div class="dp-wrap">
-            <button type="button" class="dp-trigger ${isOpen ? 'open' : ''}" data-dp-toggle aria-expanded="${isOpen}">
-              <span class="dp-trigger-main">
-                <span class="dp-val ${selected ? '' : 'placeholder'}">${esc(valText)}</span>
-                ${subText ? `<span class="dp-sub-lbl">· ${esc(subText)}</span>` : ''}
+            <div class="dp-trigger ${isOpen ? 'open' : ''} ${isInvalid ? 'is-invalid' : ''}">
+              <span class="dp-trigger-main" style="flex:1">
+                <input type="text" inputmode="numeric" maxlength="10" class="dp-input" data-dp-input value="${esc(inputText)}" placeholder="${esc(placeholder)}" aria-label="תאריך (dd/mm/yyyy)" />
+                <span class="dp-sub-lbl" data-dp-sub>${subText ? `· ${esc(subText)}` : ''}</span>
               </span>
               <span class="dp-trigger-right">
-                ${allowClear && selected ? `<span class="dp-clear-x" data-dp-clear-top title="נקה תאריך">✕</span>` : ''}
-                ${CAL_ICON_SVG}
+                ${allowClear && (selected || inputText) ? `<button type="button" class="dp-clear-x" data-dp-clear-top title="נקה תאריך">✕</button>` : ''}
+                <button type="button" class="dp-cal-btn" data-dp-toggle aria-expanded="${isOpen}" title="בחר מלוח השנה" aria-label="בחר מלוח השנה">${CAL_ICON_SVG}</button>
               </span>
-            </button>
+            </div>
             ${panelHtml}
           </div>`;
 
-        container.querySelector('[data-dp-toggle]')?.addEventListener('click', e => {
-          if (e.target.closest && e.target.closest('[data-dp-clear-top]')) {
-            e.stopPropagation();
+        const dpInp = container.querySelector('[data-dp-input]');
+        dpInp?.addEventListener('input', e => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+          let formatted = digits;
+          if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+          else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+          inputText = formatted;
+          if (e.target.value !== formatted) e.target.value = formatted;
+
+          const trigEl = container.querySelector('.dp-trigger');
+          const subEl = container.querySelector('[data-dp-sub]');
+
+          if (digits.length === 8) {
+            const d = Number(digits.slice(0, 2));
+            const m = Number(digits.slice(2, 4));
+            const y = Number(digits.slice(4, 8));
+            const maxD = (m >= 1 && m <= 12 && y >= 1850 && y <= 2150) ? new Date(y, m, 0).getDate() : 0;
+            if (maxD && d >= 1 && d <= maxD) {
+              selected = { day: d, month: m, year: y };
+              viewYear = y;
+              viewMonth = m;
+              dirty = true;
+              isInvalid = false;
+              trigEl?.classList.remove('is-invalid');
+              const mm = getMonthMeta(m);
+              if (subEl) subEl.textContent = mm ? `· ${d} ב${mm.name} ${y}` : '';
+              if (opts.onChange) opts.onChange(buildReturnObj(selected));
+            } else {
+              isInvalid = true;
+              trigEl?.classList.add('is-invalid');
+              if (subEl) subEl.textContent = '· תאריך לא תקין';
+            }
+          } else if (digits.length === 0) {
             selected = null;
             dirty = true;
-            isOpen = false;
-            render();
+            isInvalid = false;
+            trigEl?.classList.remove('is-invalid');
+            if (subEl) subEl.textContent = '';
             if (opts.onChange) opts.onChange(null);
-            return;
+          } else {
+            isInvalid = false;
+            trigEl?.classList.remove('is-invalid');
+            if (subEl) subEl.textContent = '';
           }
+        });
+
+        container.querySelector('[data-dp-clear-top]')?.addEventListener('click', e => {
+          e.stopPropagation();
+          selected = null;
+          inputText = '';
+          isInvalid = false;
+          dirty = true;
+          isOpen = false;
+          render();
+          if (opts.onChange) opts.onChange(null);
+        });
+
+        container.querySelector('[data-dp-toggle]')?.addEventListener('click', () => {
           isOpen = !isOpen;
           if (isOpen) {
             view = 'days';
@@ -5428,7 +5496,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
         container.querySelector('[data-dp-close]')?.addEventListener('click', () => { isOpen = false; render(); });
         container.querySelector('[data-dp-clear]')?.addEventListener('click', () => {
-          selected = null; dirty = true; isOpen = false; render();
+          selected = null; inputText = ''; isInvalid = false; dirty = true; isOpen = false; render();
           if (opts.onChange) opts.onChange(null);
         });
         container.querySelector('[data-dp-today]')?.addEventListener('click', () => {
@@ -5501,6 +5569,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           selected = parts && parts.day && parts.month && parts.year
             ? { day: Number(parts.day), month: Number(parts.month), year: Number(parts.year) }
             : null;
+          inputText = selected ? formatPartsDDMMYYYY(selected) : '';
+          isInvalid = false;
           if (selected) { viewYear = selected.year; viewMonth = selected.month; }
           render();
         }

@@ -474,7 +474,7 @@
       border-end-end-radius: 16px;
     }
     .month-table tbody tr { background: transparent !important; border: none; box-shadow: none !important; }
-    .mob-acc-cell, .mob-edit-cell { display: none; }
+    .mob-acc-cell, .mob-edit-cell, .mob-unassigned { display: none; }
     .month-table tbody td {
       background: var(--surface);
       border-bottom: 0.5px solid var(--border);
@@ -1602,7 +1602,9 @@
       .schedule-month-table .mob-sched-content {
         pointer-events: none;
       }
-      .schedule-month-table .ctype-caret { display: none; }
+      .schedule-month-table .ctype-caret,
+      .schedule-month-table .assign-link { display: none !important; }
+      .schedule-month-table .mob-unassigned { display: inline; color: var(--ink-faint); font-size: 0.85rem; }
       .schedule-month-table tbody td.mob-acc-cell {
         display: none !important;
       }
@@ -3304,13 +3306,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
           </td>
           <td data-label="עוזרי מדריך" class="duty-edit-cell mob-sec mob-sec-helpers" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">
-            ${helpersHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+            ${helpersHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
           <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec mob-sec-food" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
-            ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+            ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
           <td data-label="שטיפת כלים" class="duty-edit-cell mob-sec mob-sec-dishes" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
-            ${dishesHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+            ${dishesHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
           <td data-label="סה״כ הוצאה" class="num mob-sec mob-sec-cost">${budgetCellHtml}</td>
           <td data-label="הערות" data-full="1" class="mob-sec mob-sec-notes" style="color:var(--ink-muted);font-size:.78rem">

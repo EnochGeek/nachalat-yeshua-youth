@@ -442,7 +442,7 @@
       border-end-end-radius: 16px;
     }
     .month-table tbody tr { background: transparent !important; border: none; box-shadow: none !important; }
-    .mob-acc-cell { display: none; }
+    .mob-acc-cell, .mob-edit-cell { display: none; }
     .month-table tbody td {
       background: var(--surface);
       border-bottom: 0.5px solid var(--border);
@@ -1521,9 +1521,9 @@
       }
       .budget-month-table tbody td.mob-sec { grid-row: auto; }
 
-      /* Schedule Mobile: 2-line compact card (Row 1: Date + Event | Row 2: Speaker + Content Pill + Details Pill) */
+      /* Schedule Mobile: 2-line compact card (Row 1: Date + Event | Row 2: Speaker + Content Pill, tap card to expand) */
       .schedule-month-table tbody tr:not(.month-hdr-row):not(.grp-gap) {
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
       }
       .schedule-month-table tbody td.mob-sched-date {
@@ -1532,14 +1532,14 @@
         font-size: 0.84rem; white-space: nowrap !important;
       }
       .schedule-month-table tbody td.mob-sched-ev {
-        grid-column: 2 / 5; grid-row: 1; min-width: 0;
+        grid-column: 2 / 4; grid-row: 1; min-width: 0;
         flex-direction: row !important; align-items: center; gap: 5px;
       }
       .schedule-month-table tbody td.mob-sched-ev .ev-name {
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%;
       }
       .schedule-month-table tbody tr.par-sub td.mob-sched-ev {
-        grid-column: 1 / 5;
+        grid-column: 1 / 4;
       }
       .schedule-month-table tbody td.mob-sched-speaker {
         grid-column: 1 / 3; grid-row: 2;
@@ -1549,15 +1549,32 @@
       }
       .schedule-month-table tbody td.mob-sched-content {
         grid-column: 3; grid-row: 2;
-        align-items: center !important; justify-content: flex-end;
+        align-items: flex-end !important; justify-content: center;
       }
       .schedule-month-table tbody tr:not(.mob-expanded) td.mob-sched-content .sched-topic-sub {
         display: none;
       }
       .schedule-month-table tbody td.mob-acc-cell {
-        grid-column: 4; grid-row: 2;
+        display: none !important;
       }
       .schedule-month-table tbody td.mob-sec { grid-row: auto; }
+      .mob-edit-btn {
+        width: 100%;
+        height: 36px;
+        margin-top: 4px;
+        border: none;
+        border-radius: var(--pill);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.9rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
 
       .par-date-stack { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
       .inline-money, .inline-text {
@@ -2414,6 +2431,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       if (open) state.expandedMobRows.add(key);
       else state.expandedMobRows.delete(key);
     };
+    window.handleRowTap = (tr, rowNum, key) => {
+      if (window.innerWidth < 768 && tr && key) {
+        const open = tr.classList.toggle('mob-expanded');
+        const btn = tr.querySelector('.mob-acc-btn');
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) state.expandedMobRows.add(key);
+        else state.expandedMobRows.delete(key);
+        return;
+      }
+      openDetailDrawer(rowNum);
+    };
 
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -3195,7 +3223,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         ].filter(Boolean).join(' · ');
 
         bodyRows.push(`
-        <tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls} ${sOpen ? 'mob-expanded' : ''}" onclick="openDetailDrawer(${e.row})">
+        <tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls} ${sOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${sKey}')">
           ${dateCellHtml}
           <td data-label="אירוע" class="mob-sched-ev">
             ${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>
@@ -3219,6 +3247,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <td data-label="סה״כ הוצאה" class="num mob-sec">${budgetCellHtml}</td>
           <td data-label="הערות" data-full="1" class="mob-sec" style="color:var(--ink-muted);font-size:.78rem">
             ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : esc(e.notes || '—')}
+          </td>
+          <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
+            <button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>
           </td>
           <td class="mob-acc-cell" onclick="event.stopPropagation()">
             <button type="button" class="mob-acc-btn" aria-expanded="${sOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${sKey}')">
@@ -4555,7 +4586,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             m.special > 0 ? `מיוחד ${fmtILS(m.special)}` : '',
             m.copay > 0 ? `הכנסה -${fmtILS(m.copay)}` : ''
           ].filter(Boolean).join(' · ');
-          rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="openDetailDrawer(${e.row})">
+          rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
             ${dateCellHtml}
             <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
             <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
@@ -4586,6 +4617,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               ${m.hasActual || ((m.special > 0 || m.copay > 0) && m.estOngoing === 0)
                 ? `<span class="${m.effectiveTotal < 0 ? 'money-in' : 'money-act'}">${fmtILS(m.effectiveTotal)}</span>`
                 : `<span class="money-est">${fmtILS(m.effectiveTotal)} <small>משוער</small></span>`}
+            </td>
+            <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
+              <button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>
             </td>
             <td class="mob-acc-cell" onclick="event.stopPropagation()">
               <button type="button" class="mob-acc-btn" aria-expanded="${bOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${bKey}')">

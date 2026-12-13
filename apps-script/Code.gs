@@ -89,6 +89,8 @@ function doPost(e) {
         return jsonResponse(handleUpdateRow(payload));
       case 'addRow':
         return jsonResponse(handleAddRow(payload));
+      case 'deleteRow':
+        return jsonResponse(handleDeleteRow(payload));
       case 'addBirthday':
         return jsonResponse(handleAddBirthday(payload));
       case 'deleteBirthday':
@@ -550,6 +552,35 @@ function handleAddRow(payload) {
 
     sheet.getRange(insertRow, 1, 1, numCols).setValues([newRow]);
     return { ok: true, row: insertRow, message: 'האירוע נוסף בהצלחה לגיליון!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleDeleteRow(payload) {
+  if (!isValidStaffToken(payload.token)) {
+    return { ok: false, error: 'נדרשת התחברות מדריכים למחיקת אירוע.' };
+  }
+  const year = String(payload.year || '').trim();
+  const rowNum = Number(payload.row);
+  if (!year || !rowNum || rowNum < 2) return { ok: false, error: 'שורה לא תקינה.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(year);
+    if (!sheet) return { ok: false, error: 'הגיליון לא נמצא.' };
+    if (rowNum > sheet.getLastRow()) return { ok: false, error: 'השורה לא קיימת בגיליון.' };
+
+    const rowVals = sheet.getRange(rowNum, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const joined = rowVals.join(' ');
+    if (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) {
+      return { ok: false, error: 'לא ניתן למחוק את שורת סיכום התקציב.' };
+    }
+
+    sheet.deleteRow(rowNum);
+    return { ok: true, message: 'האירוע נמחק בהצלחה מ-Google Sheets!' };
   } finally {
     lock.releaseLock();
   }

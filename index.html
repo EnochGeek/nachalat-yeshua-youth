@@ -2184,6 +2184,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       budgetOverrides: safeJSON('ny_budget_overrides', {}),
       eventPatches: safeJSON('ny_event_patches_v1', {}),
       addedEvents: safeJSON('ny_added_events_v1', {}),
+      deletedRows: safeJSON('ny_deleted_rows_v1', {}),
       extraCopay: safeJSON('ny_extra_copay', {})
     };
 
@@ -2756,7 +2757,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       state.budgetPlanned = yd.budgetPlanned || 30000;
       state.budgetSpare = yd.budgetSpare || 3000;
       const extraEvs = Array.isArray(state.addedEvents[state.year]) ? state.addedEvents[state.year] : [];
-      const combined = [...(yd.events || []), ...extraEvs].map(e => ({
+      const delSet = new Set(Array.isArray(state.deletedRows[state.year]) ? state.deletedRows[state.year] : []);
+      const combined = [...(yd.events || []), ...extraEvs].filter(e => !delSet.has(e.row)).map(e => ({
         row: e.row, month: e.month || '', date: e.date || '', isoDate: e.isoDate || '',
         event: e.event || '', speaker: e.speaker || '', content: e.content || '',
         food: e.food || '', dishes: e.dishes || '', helpers: e.helpers || '', birthday: e.birthday || '',
@@ -4888,6 +4890,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור וסנכרן בכל הלשוניות</button>
+            <button class="btn btn-outline" type="button" id="delEventBtn" style="color:var(--danger);height:40px">מחק אירוע</button>
           </div>
         </form>`;
       $('#detailOverlay').classList.add('open');
@@ -4927,6 +4930,59 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           classification: fd.classification,
           notes: fd.notes
         }, { toastMsg: 'השינויים נשמרו וסונכרנו בכל הלשוניות' });
+      });
+
+      $('#delEventBtn')?.addEventListener('click', async () => {
+        const label = `${ev.event || 'האירוע'}${ev.date || ev.month ? ` (${[ev.date, ev.month].filter(Boolean).join(' ')})` : ''}`;
+        const msg = state.isLive && state.apiUrl
+          ? `למחוק את "${label}"?\nהאירוע יימחק גם מהאפליקציה וגם מ-Google Sheets.`
+          : `למחוק את "${label}"?`;
+        if (!confirm(msg)) return;
+
+        const btn = $('#delEventBtn');
+        const key = `${state.year}_${rowNum}`;
+
+        if (state.isLive && state.apiUrl) {
+          if (btn) { btn.disabled = true; btn.textContent = 'מוחק...'; }
+          try {
+            const res = await apiPost({ action: 'deleteRow', token: state.token, year: state.year, row: rowNum });
+            if (!res || !res.ok) {
+              if (btn) { btn.disabled = false; btn.textContent = 'מחק אירוע'; }
+              toast('שגיאה במחיקה: ' + ((res && res.error) || 'יש לוודא ש-Code.gs מעודכן'));
+              return;
+            }
+          } catch (err) {
+            if (btn) { btn.disabled = false; btn.textContent = 'מחק אירוע'; }
+            toast('שגיאה בחיבור ל-Google Sheets');
+            return;
+          }
+          delete state.budgetOverrides[key];
+          storeSet('ny_budget_overrides', JSON.stringify(state.budgetOverrides));
+          delete state.eventPatches[key];
+          storeSet('ny_event_patches_v1', JSON.stringify(state.eventPatches));
+          closeDrawer();
+          toast('האירוע נמחק מהאפליקציה ומ-Google Sheets');
+          await loadData(state.year);
+          return;
+        }
+
+        const delArr = Array.isArray(state.deletedRows[state.year]) ? state.deletedRows[state.year] : [];
+        if (!delArr.includes(rowNum)) {
+          state.deletedRows[state.year] = [...delArr, rowNum];
+          storeSet('ny_deleted_rows_v1', JSON.stringify(state.deletedRows));
+        }
+        if (Array.isArray(state.addedEvents[state.year])) {
+          state.addedEvents[state.year] = state.addedEvents[state.year].filter(x => x.row !== rowNum);
+          storeSet('ny_added_events_v1', JSON.stringify(state.addedEvents));
+        }
+        delete state.budgetOverrides[key];
+        storeSet('ny_budget_overrides', JSON.stringify(state.budgetOverrides));
+        delete state.eventPatches[key];
+        storeSet('ny_event_patches_v1', JSON.stringify(state.eventPatches));
+        state.events = state.events.filter(x => x.row !== rowNum);
+        closeDrawer();
+        toast('האירוע נמחק מהאפליקציה');
+        renderAll();
       });
     };
     window.closeDrawer = () => $('#detailOverlay').classList.remove('open');

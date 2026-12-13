@@ -1219,9 +1219,9 @@
       .budget-month-table thead .th-sub { font-size: 0.63rem; }
     }
 
-    /* ===== Floating iOS Liquid Glass Mobile Tab Bar (Top-docked below topbar to avoid bottom Netlify badge & Safari bar) ===== */
+    /* ===== Floating iOS Liquid Glass Mobile Tab Bar (Bottom-docked) ===== */
     .mobile-nav {
-      position: fixed; top: 70px; inset-inline: 12px; z-index: 45;
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline: 12px; z-index: 45;
       background: var(--glass-strong);
       backdrop-filter: saturate(190%) blur(26px);
       -webkit-backdrop-filter: saturate(190%) blur(26px);
@@ -1232,10 +1232,7 @@
       padding: 4px 6px;
     }
     @media (max-width: 859px) {
-      body { padding-top: 126px; }
-      .container { padding-bottom: 76px; }
-      .budget-month-table thead th,
-      .schedule-month-table thead th { top: 124px; }
+      .container { padding-bottom: 92px; }
     }
     @media (max-width: 639px) {
       .topbar-inner { height: 56px; padding: 0 10px; gap: 6px; }
@@ -1247,11 +1244,11 @@
       #primaryAddBtn { min-width: 0; padding: 0 11px; height: 32px; font-size: 0.77rem; }
       .year-badge, .year-select { height: 32px; padding: 0 10px; font-size: 0.76rem; }
       .icon-btn { width: 32px; height: 32px; }
-      .mobile-nav { top: 62px; inset-inline: 10px; padding: 3px 4px; }
+      .mobile-nav { bottom: max(10px, env(safe-area-inset-bottom)); inset-inline: 10px; padding: 3px 4px; }
       .mnav-btn { padding: 5px 2px; font-size: 0.65rem; }
       .mnav-btn svg { width: 17px; height: 17px; }
-      body { padding-top: 118px; }
-      .container { padding: 12px 10px 76px; }
+      body { padding-top: 56px; }
+      .container { padding: 12px 10px 88px; }
     }
     @media (max-width: 767px) {
       .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }

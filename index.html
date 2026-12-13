@@ -442,6 +442,7 @@
       border-end-end-radius: 16px;
     }
     .month-table tbody tr { background: transparent !important; border: none; box-shadow: none !important; }
+    .mob-acc-cell { display: none; }
     .month-table tbody td {
       background: var(--surface);
       border-bottom: 0.5px solid var(--border);
@@ -1286,17 +1287,18 @@
         --accent-soft: rgba(92, 122, 255, 0.18);
       }
       .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-      .kpi { padding: 14px 15px; border-radius: 22px; border: none; box-shadow: var(--shadow-card); }
-      .kpi-k { font-size: 0.72rem; }
-      .kpi-v { font-size: 1.24rem; font-weight: 800; }
-      .bar-card, .chart-box { border-radius: 22px; padding: 16px; border: none; box-shadow: var(--shadow-card); }
+      .kpi { padding: 13px 14px; border-radius: 20px; border: none; box-shadow: var(--shadow-card); }
+      .kpi-k { font-size: 0.78rem; }
+      .kpi-v { font-size: 1.32rem; font-weight: 800; }
+      .kpi-s { font-size: 0.78rem; }
+      .bar-card, .chart-box { border-radius: 20px; padding: 15px; border: none; box-shadow: var(--shadow-card); }
       .progress-track { height: 16px; border-radius: 999px; background: var(--accent-soft); }
       .progress-alloc, .progress-act { border-radius: 999px; }
       .charts-row { grid-template-columns: 1fr; gap: 12px; }
       .search-box { flex: 1 1 100%; max-width: none; border-radius: var(--pill); }
       .toolbar { gap: 8px; }
       .next-strip {
-        padding: 15px 16px; border-radius: 22px;
+        padding: 14px 15px; border-radius: 20px; font-size: 0.94rem;
         background: linear-gradient(135deg, #EEF3FF 0%, #FFFFFF 100%);
         border: 1px solid rgba(59, 91, 255, 0.15);
         box-shadow: var(--shadow-card);
@@ -1317,7 +1319,7 @@
       html[data-theme="dark"] .drawer-box { background: #16181F; }
       .drawer-box .modal-head { margin: 0 -18px 14px; padding: 16px 18px 12px; background: transparent; }
 
-      /* Transform all multi-column tables into Riseup-inspired stacked cards */
+      /* Transform all multi-column tables into Riseup-inspired compact, readable stacked cards */
       .month-split-wrap, .roster-split-wrap, .table-scroll, .budget-table-wrap, .schedule-table-wrap {
         overflow-x: visible !important;
         padding-bottom: 0;
@@ -1343,7 +1345,7 @@
       }
       .month-table tbody tr.month-hdr-row {
         display: block;
-        margin: 16px 0 8px;
+        margin: 14px 0 6px;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -1354,19 +1356,19 @@
         padding: 4px 4px !important;
         background: transparent !important;
       }
-      .tbl-month-head { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+      .tbl-month-head { font-size: 1.18rem; font-weight: 800; letter-spacing: -0.02em; }
 
       .month-table tbody tr:not(.month-hdr-row):not(.grp-gap),
       .roster-table tbody tr:not(.grp-gap),
       .card table tbody tr {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px 12px;
+        gap: 7px 12px;
         background: var(--surface) !important;
         border: none !important;
-        border-radius: 22px !important;
-        padding: 15px 16px;
-        margin-bottom: 12px;
+        border-radius: 20px !important;
+        padding: 13px 15px;
+        margin-bottom: 10px;
         position: relative;
         box-shadow: var(--shadow-card) !important;
       }
@@ -1394,15 +1396,19 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 4px;
-        padding: 3px 0 !important;
+        gap: 3px;
+        padding: 2px 0 !important;
         border: none !important;
         border-radius: 0 !important;
         background: transparent !important;
         box-shadow: none !important;
         white-space: normal !important;
         min-width: 0;
+        font-size: 0.94rem;
+        line-height: 1.4;
       }
+      .ev-name { font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+      .sched-topic-sub { font-size: 0.88rem !important; }
       .month-table tbody tr:not(.par-sub) td:first-child::before,
       .month-table tbody tr:not(.par-sub) td:first-child::after,
       .roster-table tbody tr td:first-child::before,
@@ -1419,24 +1425,85 @@
       .roster-table tbody td[data-label]::before,
       .card table tbody td[data-label]::before {
         content: attr(data-label);
-        font-size: 0.69rem;
+        font-size: 0.77rem;
         font-weight: 700;
         color: var(--ink-faint);
         line-height: 1.15;
       }
+
+      /* Compact Mobile Accordion for Schedule & Budget secondary details */
+      .month-table tbody td.mob-sec {
+        display: none !important;
+      }
+      .month-table tbody tr.mob-expanded td.mob-sec {
+        display: flex !important;
+      }
+      .month-table tbody td.mob-acc-cell {
+        display: flex !important;
+        grid-column: 1 / -1;
+        padding-top: 6px !important;
+        margin-top: 2px;
+        border-top: 1px solid var(--border) !important;
+      }
+      .mob-acc-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: transparent;
+        border: none;
+        padding: 4px 2px;
+        cursor: pointer;
+        color: var(--accent);
+        font-size: 0.86rem;
+        font-weight: 700;
+        font-family: inherit;
+      }
+      .mob-acc-meta {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mob-acc-chev {
+        display: inline-block;
+        font-size: 0.85rem;
+        transition: transform 0.2s var(--spring);
+      }
+      tr.mob-expanded .mob-acc-chev {
+        transform: rotate(180deg);
+      }
+
+      /* Budget Mobile Card Ordering: Date + Net Total on top, Event Name below, Expandable Inputs */
+      .budget-month-table tbody td.mob-budget-date { order: 1; }
+      .budget-month-table tbody td.mob-budget-net { order: 2; align-items: flex-end !important; text-align: end; }
+      .budget-month-table tbody td.mob-budget-net span { font-size: 1.04rem; font-weight: 800; }
+      .budget-month-table tbody td.mob-budget-ev { order: 3; grid-column: 1 / -1; }
+      .budget-month-table tbody td.mob-budget-ev::before { display: none !important; }
+      .budget-month-table tbody td.mob-acc-cell { order: 4; }
+      .budget-month-table tbody td.mob-sec { order: 5; }
+
+      /* Schedule Mobile Card Ordering: Date + Speaker on top, Event Name, Content, Expandable Details */
+      .schedule-month-table tbody td.mob-sched-ev { grid-column: 1 / -1; }
+      .schedule-month-table tbody td.mob-sched-ev::before { display: none !important; }
+      .schedule-month-table tbody td.mob-sched-content { grid-column: 1 / -1; }
+
       .par-date-stack { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
       .inline-money, .inline-text {
         max-width: 100%; width: 100%;
         background: #F8F5EC;
         border-radius: 12px;
-        padding: 2px 6px;
+        padding: 3px 8px;
         border: 1px solid rgba(32, 24, 12, 0.08);
       }
       html[data-theme="dark"] .inline-money, html[data-theme="dark"] .inline-text {
         background: rgba(255, 255, 255, 0.06);
         border-color: rgba(255, 255, 255, 0.10);
       }
-      .inline-money input, .inline-text input { max-width: none; width: 100%; flex: 1 1 auto; background: transparent !important; border: none !important; }
+      .inline-money input, .inline-text input { max-width: none; width: 100%; flex: 1 1 auto; background: transparent !important; border: none !important; font-size: 0.94rem; height: 34px; }
       .content-inline-input { width: 100%; }
 
       .month-table tfoot tr, .card table tfoot tr {
@@ -1445,9 +1512,10 @@
         gap: 10px 12px;
         background: #EEF3FF !important;
         border: 1px solid rgba(59, 91, 255, 0.16) !important;
-        border-radius: 22px !important;
-        padding: 15px 16px;
+        border-radius: 20px !important;
+        padding: 14px 15px;
         margin-top: 8px;
+        font-size: 0.92rem;
       }
       html[data-theme="dark"] .month-table tfoot tr, html[data-theme="dark"] .card table tfoot tr {
         background: rgba(92, 122, 255, 0.14) !important;
@@ -1465,7 +1533,7 @@
       .month-table tfoot td[data-full="1"] { grid-column: 1 / -1; }
       .month-table tfoot td[data-label]::before {
         content: attr(data-label);
-        font-size: 0.69rem;
+        font-size: 0.77rem;
         font-weight: 700;
         color: var(--ink-faint);
       }
@@ -2265,7 +2333,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       eventPatches: safeJSON('ny_event_patches_v1', {}),
       addedEvents: safeJSON('ny_added_events_v1', {}),
       deletedRows: safeJSON('ny_deleted_rows_v1', {}),
-      extraCopay: safeJSON('ny_extra_copay', {})
+      extraCopay: safeJSON('ny_extra_copay', {}),
+      expandedMobRows: new Set()
+    };
+
+    window.toggleMobRow = (btn, key) => {
+      const tr = btn && btn.closest('tr');
+      if (!tr) return;
+      const open = tr.classList.toggle('mob-expanded');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) state.expandedMobRows.add(key);
+      else state.expandedMobRows.delete(key);
     };
 
     const $ = (s, r = document) => r.querySelector(s);
@@ -3018,28 +3096,43 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           ? `<span class="${m.effectiveTotal < 0 ? 'money-in' : (isActualNet ? 'money-act' : 'money-est')}">${fmtILS(m.effectiveTotal)}</span>${budgetSubs.length ? `<div class="sched-budget-sub">${budgetSubs.join(' · ')}</div>` : ''}`
           : '<span style="color:var(--ink-faint)">—</span>';
 
+        const sKey = 's_' + e.row;
+        const sOpen = state.expandedMobRows.has(sKey);
+        const sSummary = [
+          parsePeopleList(e.food).length ? 'אוכל ✓' : 'אוכל —',
+          parsePeopleList(e.dishes).length ? 'כלים ✓' : 'כלים —',
+          (m.grossAlloc > 0 || m.copay > 0) ? fmtILS(m.effectiveTotal) : ''
+        ].filter(Boolean).join(' · ');
+
         bodyRows.push(`
-        <tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls}" onclick="openDetailDrawer(${e.row})">
+        <tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls} ${sOpen ? 'mob-expanded' : ''}" onclick="openDetailDrawer(${e.row})">
           ${dateCellHtml}
-          <td data-label="אירוע">
+          <td data-label="אירוע" class="mob-sched-ev">
             ${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>
             ${isNext ? ' <span class="tag tag-next">הקרוב</span>' : ''}
             ${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}
           </td>
           <td data-label="דובר">${esc(e.speaker || '—')}</td>
-          <td data-label="תוכן" onclick="event.stopPropagation()">
+          <td data-label="תוכן" class="mob-sched-content" onclick="event.stopPropagation()">
             <div>${renderContentTypePill(e, true)}</div>
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
           </td>
-          <td data-label="הכנת אוכל" class="duty-edit-cell" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
+          <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
             ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="שטיפת כלים" class="duty-edit-cell" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
+          <td data-label="שטיפת כלים" class="duty-edit-cell mob-sec" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
             ${dishesHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="סה״כ הוצאה" class="num">${budgetCellHtml}</td>
-          <td data-label="הערות" data-full="1" style="color:var(--ink-muted);font-size:.78rem">
+          <td data-label="סה״כ הוצאה" class="num mob-sec">${budgetCellHtml}</td>
+          <td data-label="הערות" data-full="1" class="mob-sec" style="color:var(--ink-muted);font-size:.78rem">
             ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : esc(e.notes || '—')}
+          </td>
+          <td class="mob-acc-cell" onclick="event.stopPropagation()">
+            <button type="button" class="mob-acc-btn" aria-expanded="${sOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${sKey}')">
+              <span>פרטים נוספים</span>
+              <span class="mob-acc-meta">${esc(sSummary)}</span>
+              <span class="mob-acc-chev">▾</span>
+            </button>
           </td>
         </tr>`);
       });
@@ -4356,41 +4449,55 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const parRowCls = pm.isGrouped ? (pm.isLastInGroup ? 'par-sub' : (pm.isFirstInGroup ? 'par-head' : 'par-head par-sub')) : '';
           const grpCls = `${isMonthFirst ? 'grp-first' : ''} ${isMonthLast ? 'grp-last' : ''}`;
           const dateCellHtml = !pm.isGrouped
-            ? `<td data-label="תאריך" class="num" style="white-space:nowrap"><strong>${esc(e.date)}</strong> <span style="color:var(--ink-muted)">${esc(mShort)}</span></td>`
+            ? `<td data-label="תאריך" class="num mob-budget-date" style="white-space:nowrap"><strong>${esc(e.date)}</strong> <span style="color:var(--ink-muted)">${esc(mShort)}</span></td>`
             : (pm.isFirstInGroup
-              ? `<td data-label="תאריך" rowspan="${pm.groupSize}" class="par-date-cell ${spanReachesEnd ? 'grp-span-last' : ''} num" style="white-space:nowrap"><div class="par-date-stack"><div><strong>${esc(e.date)}</strong> <span style="color:var(--ink-muted)">${esc(mShort)}</span></div><span class="par-date-chip">×${pm.groupSize} במקביל</span></div></td>`
+              ? `<td data-label="תאריך" rowspan="${pm.groupSize}" class="par-date-cell mob-budget-date ${spanReachesEnd ? 'grp-span-last' : ''} num" style="white-space:nowrap"><div class="par-date-stack"><div><strong>${esc(e.date)}</strong> <span style="color:var(--ink-muted)">${esc(mShort)}</span></div><span class="par-date-chip">×${pm.groupSize} במקביל</span></div></td>`
               : '');
-          rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls}" onclick="openDetailDrawer(${e.row})">
+          const bKey = 'b_' + e.row;
+          const bOpen = state.expandedMobRows.has(bKey);
+          const bMeta = [
+            m.hasActual ? `שוטף ${fmtILS(m.actOngoingNum)}` : (m.estOngoing > 0 ? `משוער ${fmtILS(m.estOngoing)}` : ''),
+            m.special > 0 ? `מיוחד ${fmtILS(m.special)}` : '',
+            m.copay > 0 ? `הכנסה -${fmtILS(m.copay)}` : ''
+          ].filter(Boolean).join(' · ');
+          rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="openDetailDrawer(${e.row})">
             ${dateCellHtml}
-            <td data-label="אירוע">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
-            <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" onclick="event.stopPropagation()">
+            <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
+            <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               <div class="inline-money">
                 <input id="${inpId}" type="number" step="0.01" min="0" value="${m.hasActual ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}" onkeydown="if(event.key==='Enter'){saveInlineActual(${e.row},'${inpId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineActual(${e.row},'${inpId}')">✓</button>
               </div>
             </td>
-            <td data-label="הוצאה מיוחדת" data-full="1" onclick="event.stopPropagation()">
+            <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               <div class="inline-money">
                 <input id="${spId}" type="number" step="0.01" min="0" value="${m.special > 0 ? m.special : ''}" placeholder="0" style="${m.special > 0 ? 'border-color:var(--gold-line);color:var(--gold);font-weight:700' : ''}" onkeydown="if(event.key==='Enter'){saveInlineSpecial(${e.row},'${spId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineSpecial(${e.row},'${spId}')">✓</button>
               </div>
             </td>
-            <td data-label="פירוט הוצאה מיוחדת" data-full="1" onclick="event.stopPropagation()">
+            <td data-label="פירוט הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               <div class="inline-text">
                 <input id="${spNoteId}" type="text" value="${esc(e.classification || '')}" placeholder="למשל: ציוד / כיבוד..." style="${e.classification ? 'border-color:var(--gold-line);font-weight:600' : ''}" onkeydown="if(event.key==='Enter'){saveInlineSpecialNote(${e.row},'${spNoteId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineSpecialNote(${e.row},'${spNoteId}')">✓</button>
               </div>
             </td>
-            <td data-label="השתתפות עצמית (הכנסה)" data-full="1" onclick="event.stopPropagation()">
+            <td data-label="השתתפות עצמית (הכנסה)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               <div class="inline-money">
                 <input id="${copId}" type="number" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0" style="${m.copay > 0 ? 'border-color:var(--ok);color:var(--ok);font-weight:700' : ''}" onkeydown="if(event.key==='Enter'){saveInlineCopay(${e.row},'${copId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineCopay(${e.row},'${copId}')">✓</button>
               </div>
             </td>
-            <td data-label="סה״כ נטו" data-full="1" class="num" style="white-space:nowrap">
+            <td data-label="סה״כ נטו" class="num mob-budget-net" style="white-space:nowrap">
               ${m.hasActual || ((m.special > 0 || m.copay > 0) && m.estOngoing === 0)
                 ? `<span class="${m.effectiveTotal < 0 ? 'money-in' : 'money-act'}">${fmtILS(m.effectiveTotal)}</span>`
                 : `<span class="money-est">${fmtILS(m.effectiveTotal)} <small>משוער</small></span>`}
+            </td>
+            <td class="mob-acc-cell" onclick="event.stopPropagation()">
+              <button type="button" class="mob-acc-btn" aria-expanded="${bOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${bKey}')">
+                <span>עריכת סכומים</span>
+                <span class="mob-acc-meta">${esc(bMeta)}</span>
+                <span class="mob-acc-chev">▾</span>
+              </button>
             </td>
           </tr>`);
         });

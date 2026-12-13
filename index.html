@@ -1176,6 +1176,19 @@
     .budget-month-table thead th:not(:last-child) {
       border-inline-end: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
     }
+    .budget-month-table thead th:nth-child(4) {
+      border-inline-end: none;
+    }
+    .budget-month-table thead th:nth-child(4),
+    .budget-month-table thead th:nth-child(5) {
+      background: linear-gradient(180deg, #FBF4E4 0%, #F4EAD3 100%);
+      border-bottom-color: color-mix(in srgb, var(--gold-line) 55%, var(--border-strong));
+    }
+    html[data-theme="dark"] .budget-month-table thead th:nth-child(4),
+    html[data-theme="dark"] .budget-month-table thead th:nth-child(5) {
+      background: linear-gradient(180deg, #342E25 0%, #2B261E 100%);
+      border-bottom-color: color-mix(in srgb, var(--gold-line) 55%, var(--border-strong));
+    }
     .budget-month-table thead th.th-center {
       text-align: center;
     }

@@ -2976,7 +2976,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const patch = {};
       if (actInp) {
         const raw = String(actInp.value || '').trim();
-        patch.actOngoing = raw === '' ? null : parseMoney(raw);
+        patch.actOngoing = raw === '' ? 0 : parseMoney(raw);
       }
       if (spInp) {
         const raw = String(spInp.value || '').trim();

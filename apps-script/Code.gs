@@ -120,30 +120,57 @@ function getConfiguredStaffPassword() {
   return props.getProperty('STAFF_PASSWORD') || '';
 }
 
+function getConfiguredHelperPassword() {
+  const props = PropertiesService.getScriptProperties();
+  return props.getProperty('HELPER_PASSWORD') || '';
+}
+
+function getTokenRole(token) {
+  const configuredStaff = getConfiguredStaffPassword();
+  const configuredHelper = getConfiguredHelperPassword();
+  if (!configuredStaff) {
+    if (token === 'helper_open' && configuredHelper) return 'helper';
+    return 'staff'; // דאשבורד מדריכים ישיר ללא נעילת סיסמה
+  }
+  if (!token || typeof token !== 'string') return 'youth';
+  const cache = CacheService.getScriptCache();
+  if (cache.get('staff_token_' + token) === 'valid') return 'staff';
+  if (cache.get('helper_token_' + token) === 'valid') return 'helper';
+  return 'youth';
+}
+
 function isValidStaffToken(token) {
-  const configured = getConfiguredStaffPassword();
-  if (!configured) return true; // דאשבורד מדריכים ישיר ללא נעילת סיסמה
-  if (!token || typeof token !== 'string') return false;
-  const cached = CacheService.getScriptCache().get('staff_token_' + token);
-  return cached === 'valid';
+  return getTokenRole(token) === 'staff';
 }
 
 function handleLogin(password) {
-  const configured = getConfiguredStaffPassword();
-  if (!configured) {
+  const configuredStaff = getConfiguredStaffPassword();
+  const configuredHelper = getConfiguredHelperPassword();
+  const pw = String(password || '').trim();
+  if (!configuredStaff && !configuredHelper) {
     return { ok: true, token: 'open', role: 'staff' };
   }
-  if (!password || String(password).trim() !== String(configured).trim()) {
-    return { ok: false, error: 'סיסמה שגויה. נסו שוב.' };
+  if (configuredStaff && pw === String(configuredStaff).trim()) {
+    const token = Utilities.getUuid();
+    CacheService.getScriptCache().put('staff_token_' + token, 'valid', TOKEN_TTL_SECONDS);
+    return { ok: true, token: token, role: 'staff', expiresIn: TOKEN_TTL_SECONDS };
   }
-  const token = Utilities.getUuid();
-  CacheService.getScriptCache().put('staff_token_' + token, 'valid', TOKEN_TTL_SECONDS);
-  return { ok: true, token: token, role: 'staff', expiresIn: TOKEN_TTL_SECONDS };
+  if (configuredHelper && pw === String(configuredHelper).trim()) {
+    const token = Utilities.getUuid();
+    CacheService.getScriptCache().put('helper_token_' + token, 'valid', TOKEN_TTL_SECONDS);
+    return { ok: true, token: token, role: 'helper', expiresIn: TOKEN_TTL_SECONDS };
+  }
+  if (!configuredStaff) {
+    return { ok: true, token: 'open', role: 'staff' };
+  }
+  return { ok: false, error: 'סיסמה שגויה. נסו שוב.' };
 }
 
 function handleLogout(token) {
   if (token) {
-    CacheService.getScriptCache().remove('staff_token_' + token);
+    const cache = CacheService.getScriptCache();
+    cache.remove('staff_token_' + token);
+    cache.remove('helper_token_' + token);
   }
   return { ok: true };
 }
@@ -255,7 +282,9 @@ function readRsvpsMap(ss, yearName, isStaff) {
 
 function handleGetData(requestedYear, token) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const isStaff = isValidStaffToken(token);
+  const role = getTokenRole(token);
+  const isStaff = role === 'staff';
+  const isStaffOrHelper = (role === 'staff' || role === 'helper');
   const years = getYearSheets(ss);
   const activeYear = (requestedYear && years.indexOf(requestedYear) !== -1)
     ? requestedYear
@@ -268,7 +297,7 @@ function handleGetData(requestedYear, token) {
 
   const values = sheet.getDataRange().getValues();
   if (values.length < 2) {
-    return { ok: true, role: isStaff ? 'staff' : 'youth', years, year: activeYear, events: [] };
+    return { ok: true, role: role, years, year: activeYear, events: [] };
   }
 
   const cols = mapColumns(values[0]);
@@ -375,16 +404,16 @@ function handleGetData(requestedYear, token) {
 
   const response = {
     ok: true,
-    role: isStaff ? 'staff' : 'youth',
+    role: role,
     years: years,
     year: activeYear,
     events: events,
     birthdays: readBirthdaysSheet(ss),
-    roster: isStaff ? readRosterSheet() : [],
+    roster: isStaffOrHelper ? readRosterSheet() : [],
     rosterBaseYear: getLastPromotedSchoolYear()
   };
 
-  if (isStaff) {
+  if (isStaffOrHelper) {
     response.budgetPlanned = budgetPlanned;
     response.budgetSpare = budgetSpare;
   }
@@ -465,9 +494,30 @@ function handleRsvp(payload) {
 
 /* ==================== כתיבה לצוות בלבד (סנכרון דו-כיווני מלא) ==================== */
 
+function computeRowIsoDate(sheet, yearName, targetRowNum) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2 || targetRowNum > values.length) return '';
+  const cols = mapColumns(values[0]);
+  const startYear = YEAR_START_MAP[yearName] || 2026;
+  let currentMonth = '';
+  for (let i = 1; i < targetRowNum; i++) {
+    const mRaw = cols.month !== -1 ? String(values[i][cols.month] || '').trim() : '';
+    if (MONTHS_MAP[mRaw]) currentMonth = mRaw;
+  }
+  const mNum = MONTHS_MAP[currentMonth];
+  if (!mNum) return '';
+  let dRaw = cols.date !== -1 ? String(values[targetRowNum - 1][cols.date] || '').trim() : '';
+  const mDay = dRaw.match(/(\d{1,2})/);
+  if (!mDay) return '';
+  const day = Number(mDay[1]);
+  const calYear = mNum >= 9 ? startYear : (startYear + 1);
+  return calYear + '-' + (mNum < 10 ? '0' : '') + mNum + '-' + (day < 10 ? '0' : '') + day;
+}
+
 function handleUpdateRow(payload) {
-  if (!isValidStaffToken(payload.token)) {
-    return { ok: false, error: 'נדרשת התחברות מדריכים לביצוע עריכה.' };
+  const role = getTokenRole(payload.token);
+  if (role !== 'staff' && role !== 'helper') {
+    return { ok: false, error: 'נדרשת התחברות לביצוע עריכה.' };
   }
   const year = String(payload.year || '').trim();
   const rowNum = Number(payload.row);
@@ -481,6 +531,14 @@ function handleUpdateRow(payload) {
     const sheet = ss.getSheetByName(year);
     if (!sheet) return { ok: false, error: 'הגיליון לא נמצא.' };
 
+    if (role === 'helper') {
+      const rowIso = computeRowIsoDate(sheet, year, rowNum);
+      const todayIso = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+      if (rowIso && rowIso < todayIso) {
+        return { ok: false, error: 'עוזרי מדריך אינם יכולים לערוך מפגש שכבר עבר.' };
+      }
+    }
+
     const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     const cols = mapColumns(headers);
 
@@ -490,10 +548,13 @@ function handleUpdateRow(payload) {
       }
     };
 
-    setIfMapped(cols.date, data.date);
-    setIfMapped(cols.event, data.event);
-    setIfMapped(cols.speaker, data.speaker);
-    setIfMapped(cols.content, data.content);
+    if (role === 'staff') {
+      setIfMapped(cols.date, data.date);
+      setIfMapped(cols.event, data.event);
+      setIfMapped(cols.speaker, data.speaker);
+      setIfMapped(cols.content, data.content);
+      setIfMapped(cols.notes, data.notes);
+    }
     setIfMapped(cols.food, data.food);
     setIfMapped(cols.dishes, data.dishes);
     setIfMapped(cols.helpers, data.helpers);
@@ -501,7 +562,6 @@ function handleUpdateRow(payload) {
     setIfMapped(cols.other, data.otherRaw);
     setIfMapped(cols.copay, data.copayRaw);
     setIfMapped(cols.classification, data.classification);
-    setIfMapped(cols.notes, data.notes);
 
     return { ok: true, message: 'השינויים נשמרו בהצלחה ב-Google Sheets!' };
   } finally {

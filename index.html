@@ -2472,8 +2472,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       deletedRows: safeJSON('ny_deleted_rows_v1', {}),
       extraCopay: safeJSON('ny_extra_copay', {}),
       expandedMobRows: new Set(),
-      rosterBaseYear: 2026
+      rosterBaseYear: 2026,
+      role: (new URLSearchParams(location.search).get('role') === 'helper') ? 'helper' : sessGet('ny_user_role', 'staff')
     };
+
+    const isHelperMode = () => state.role === 'helper';
+    const canEditEvent = ev => !isHelperMode() || Boolean(ev && !ev.isPast);
 
     window.toggleMobRow = (btn, key) => {
       const tr = btn && btn.closest('tr');
@@ -2490,6 +2494,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) state.expandedMobRows.add(key);
         else state.expandedMobRows.delete(key);
+        return;
+      }
+      const ev = state.events.find(e => e.row === rowNum);
+      if (!canEditEvent(ev)) {
+        toast('מפגשי עבר נעולים לעריכה במצב עוזר מדריך');
         return;
       }
       openDetailDrawer(rowNum);
@@ -3070,6 +3079,10 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const res = await apiGet({ action: 'getData', year: targetYear, token: state.token });
           if (res && res.ok) {
             state.isLive = true;
+            if (new URLSearchParams(location.search).get('role') !== 'helper' && (res.role === 'helper' || res.role === 'staff')) {
+              state.role = res.role;
+              sessSet('ny_user_role', res.role);
+            }
             const liveYears = (res.years || ['תשפ״ז']).filter(y => (YEAR_START[y] || 2026) >= 2026);
             state.years = liveYears.length ? liveYears : ['תשפ״ז'];
             state.year = state.years.includes(res.year) ? res.year : state.years[0];
@@ -3133,18 +3146,26 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       $('#syncDot').classList.toggle('live', state.isLive);
       $('#configApiBtn').title = state.isLive ? 'מחובר חי ל-Google Sheets (לחצו להגדרות)' : 'חבר ל-Google Sheets';
 
+      const bTag = $('.brand-tag');
+      if (bTag) bTag.textContent = isHelperMode() ? 'דאשבורד עוזר מדריך (גישה מוגבלת)' : 'דאשבורד מדריכים';
+
       const addBtn = $('#primaryAddBtn');
-      if (state.tab === 'people') {
-        if (state.peopleSubView === 'birthdays') {
-          addBtn.textContent = '+ יום הולדת';
-          addBtn.onclick = openAddBirthdayModal;
-        } else {
-          addBtn.textContent = '+ חניך';
-          addBtn.onclick = () => openPersonDrawer(null);
-        }
+      if (isHelperMode()) {
+        addBtn.style.display = 'none';
       } else {
-        addBtn.textContent = '+ אירוע';
-        addBtn.onclick = openAddEventModal;
+        addBtn.style.display = '';
+        if (state.tab === 'people') {
+          if (state.peopleSubView === 'birthdays') {
+            addBtn.textContent = '+ יום הולדת';
+            addBtn.onclick = openAddBirthdayModal;
+          } else {
+            addBtn.textContent = '+ חניך';
+            addBtn.onclick = () => openPersonDrawer(null);
+          }
+        } else {
+          addBtn.textContent = '+ אירוע';
+          addBtn.onclick = openAddEventModal;
+        }
       }
 
       const next = findNext(evs);
@@ -3182,7 +3203,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             ${nextMissing ? `<span class="next-sep">·</span><span class="next-warn">חסרה תורנות</span>` : ''}
           </div>
           <div class="next-actions">
-            <button class="btn btn-ghost btn-xs" type="button" onclick="openDetailDrawer(${next.row})">עריכה</button>
+            ${canEditEvent(next) ? `<button class="btn btn-ghost btn-xs" type="button" onclick="openDetailDrawer(${next.row})">עריכה</button>` : ''}
             <a class="btn btn-outline btn-xs" href="${buildWA(next)}" target="_blank" rel="noopener">וואטסאפ</a>
           </div>
         </div>` : '';
@@ -3292,6 +3313,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           (m.grossAlloc > 0 || m.copay > 0) ? fmtILS(m.effectiveTotal) : ''
         ].filter(Boolean).join(' · ');
 
+        const canEd = canEditEvent(e);
         bodyRows.push(`
         <tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls} ${sOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${sKey}')">
           ${dateCellHtml}
@@ -3302,24 +3324,26 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </td>
           <td data-label="דובר" class="mob-sched-speaker">${esc(e.speaker || '—')}</td>
           <td data-label="תוכן" class="mob-sched-content" onclick="event.stopPropagation()">
-            <div>${renderContentTypePill(e, true)}</div>
+            <div>${renderContentTypePill(e, !isHelperMode())}</div>
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
           </td>
-          <td data-label="עוזרי מדריך" class="duty-edit-cell mob-sec mob-sec-helpers" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">
-            ${helpersHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+          <td data-label="עוזרי מדריך" class="${canEd ? 'duty-edit-cell ' : ''}mob-sec mob-sec-helpers"${canEd ? ` title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')"` : ''}>
+            ${helpersHtml || (canEd && !e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec mob-sec-food" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
-            ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+          <td data-label="הכנת אוכל" class="${canEd ? 'duty-edit-cell ' : ''}mob-sec mob-sec-food"${canEd ? ` title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')"` : ''}>
+            ${foodHtml || (canEd && !e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="שטיפת כלים" class="duty-edit-cell mob-sec mob-sec-dishes" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
-            ${dishesHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
+          <td data-label="שטיפת כלים" class="${canEd ? 'duty-edit-cell ' : ''}mob-sec mob-sec-dishes"${canEd ? ` title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')"` : ''}>
+            ${dishesHtml || (canEd && !e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
           <td data-label="סה״כ הוצאה" class="num mob-sec mob-sec-cost">${budgetCellHtml}</td>
           <td data-label="הערות" data-full="1" class="mob-sec mob-sec-notes" style="color:var(--ink-muted);font-size:.78rem">
             ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : esc(e.notes || '—')}
           </td>
           <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
-            <button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>
+            ${canEd
+              ? `<button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>`
+              : `<span class="tag tag-muted" style="font-size:.76rem">אירוע עבר · לצפייה בלבד</span>`}
           </td>
           <td class="mob-acc-cell" onclick="event.stopPropagation()">
             <button type="button" class="mob-acc-btn" aria-expanded="${sOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${sKey}')">
@@ -3879,11 +3903,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     window.setBdaySort = s => { state.bdaySort = s; renderAll(); };
     window.setBdayMonth = m => { state.bdayMonth = m; renderAll(); };
     window.toggleBirthdayCelebrated = id => {
+      if (isHelperMode()) { toast('לצפייה בלבד במצב עוזר מדריך'); return; }
       state.celebratedBirthdays[id] = !state.celebratedBirthdays[id];
       storeSet('ny_celebrated_birthdays', JSON.stringify(state.celebratedBirthdays));
       renderAll();
     };
     window.toggleParentConsent = async id => {
+      if (isHelperMode()) { toast('לצפייה בלבד במצב עוזר מדריך'); return; }
       const p = state.roster.find(x => x.id === id);
       if (!p) return;
       p.parentConsent = !p.parentConsent;
@@ -3895,6 +3921,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       renderAll();
     };
     window.toggleHelperRole = async id => {
+      if (isHelperMode()) { toast('לצפייה בלבד במצב עוזר מדריך'); return; }
       const p = state.roster.find(x => x.id === id);
       if (!p) return;
       p.isHelper = !p.isHelper;
@@ -3906,6 +3933,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       renderAll();
     };
     window.deleteCustomBirthday = async id => {
+      if (isHelperMode()) { toast('לצפייה בלבד במצב עוזר מדריך'); return; }
       if (state.isLive && state.apiUrl) {
         const res = await apiPost({ action: 'deleteBirthday', token: state.token, id });
         toast(res.ok ? 'נמחק' : ('שגיאה: ' + res.error));
@@ -3919,6 +3947,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     };
 
     window.openAddBirthdayModal = () => {
+      if (isHelperMode()) { toast('לצפייה בלבד במצב עוזר מדריך'); return; }
       const active = state.roster.filter(p => p.active !== false);
       openModal(`<div class="modal-head"><h2>עדכון / הוספת יום הולדת</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
         <form id="bf" class="form-grid">
@@ -3969,6 +3998,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     };
 
     window.openPersonDrawer = personId => {
+      if (isHelperMode()) { toast('פרטים אישיים פתוחים לצפייה בלבד במצב עוזר מדריך'); return; }
       const existing = personId ? state.roster.find(x => x.id === personId) : null;
       const p = existing || {
         id: '', firstName: '', lastName: '', grade: "ז'",
@@ -4283,9 +4313,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <button class="seg-btn ${state.peopleSubView === 'roster' ? 'active' : ''}" onclick="setPeopleSubView('roster')">רשימת בני הנוער (${activeRoster.length})</button>
             <button class="seg-btn ${state.peopleSubView === 'birthdays' ? 'active' : ''}" onclick="setPeopleSubView('birthdays')">ימי הולדת בלבד (${allBdays.length})</button>
           </div>
-          ${state.peopleSubView === 'roster'
-            ? `<button class="btn btn-primary btn-xs" type="button" onclick="openPersonDrawer(null)">+ הוסף חניך</button>`
-            : `<button class="btn btn-primary btn-xs" type="button" onclick="openAddBirthdayModal()">+ עדכן יום הולדת</button>`}
+          ${isHelperMode()
+            ? `<span class="tag tag-muted">צפייה בלבד</span>`
+            : (state.peopleSubView === 'roster'
+              ? `<button class="btn btn-primary btn-xs" type="button" onclick="openPersonDrawer(null)">+ הוסף חניך</button>`
+              : `<button class="btn btn-primary btn-xs" type="button" onclick="openAddBirthdayModal()">+ עדכן יום הולדת</button>`)}
         </div>`;
 
       if (state.peopleSubView === 'birthdays') {
@@ -4437,8 +4469,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               }
               const gCls = p.active === false ? '' : gradeColorClass(p.grade);
               const mNum = getPersonBirthMonthNum(p);
+              const ro = isHelperMode();
               rowsHtml.push(`
-                <tr class="${p.active === false ? 'past-row' : gCls} ${isFirst ? 'grp-first' : ''} ${isLast ? 'grp-last' : ''}" onclick="openPersonDrawer('${p.id}')">
+                <tr class="${p.active === false ? 'past-row' : gCls} ${isFirst ? 'grp-first' : ''} ${isLast ? 'grp-last' : ''}" ${ro ? 'style="cursor:default"' : `onclick="openPersonDrawer('${p.id}')"`}>
                   <td data-label="שם מלא">
                     <strong class="youth-name">${esc(getPersonFullName(p))}</strong>
                   </td>
@@ -4447,10 +4480,14 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   <td data-label="אמא">${renderParentCell(p.motherName, p.motherPhone)}</td>
                   <td data-label="תאריך לידה" class="num" style="white-space:nowrap">${p.birthMonth && p.birthDay ? `<span class="tag tag-gold" dir="${p.birthYear ? 'ltr' : 'rtl'}">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
                   <td data-label="אישור הורים" onclick="event.stopPropagation()">
-                    <button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>
+                    ${ro
+                      ? `<span class="tag ${p.parentConsent ? 'tag-ok' : 'tag-muted'}">${p.parentConsent ? '✓ מאושר' : 'חסר'}</span>`
+                      : `<button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>`}
                   </td>
                   <td data-label="עוזר מדריך" onclick="event.stopPropagation()">
-                    <button class="consent-btn ${p.isHelper ? 'ok' : ''}" type="button" onclick="toggleHelperRole('${p.id}')">${p.isHelper ? '✓ עוזר מדריך' : '—'}</button>
+                    ${ro
+                      ? `<span class="tag ${p.isHelper ? 'tag-ok' : 'tag-muted'}">${p.isHelper ? '✓ עוזר מדריך' : '—'}</span>`
+                      : `<button class="consent-btn ${p.isHelper ? 'ok' : ''}" type="button" onclick="toggleHelperRole('${p.id}')">${p.isHelper ? '✓ עוזר מדריך' : '—'}</button>`}
                   </td>
                   <td data-label="הערות / רגישויות" data-full="1" style="font-size:.78rem;color:var(--ink-muted)">
                     ${p.note ? esc(p.note) : '<span style="color:var(--ink-faint)">—</span>'}
@@ -4509,7 +4546,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const isPast = Boolean(b.isoDate && b.isoDate < tIso);
           const isDone = Boolean(state.celebratedBirthdays[b.id]);
           const gCls = gradeColorClass(b.grade);
-          const rowClick = b.personId ? `openPersonDrawer('${b.personId}')` : (b.eventRow ? `openDetailDrawer(${b.eventRow})` : '');
+          const ro = isHelperMode();
+          const rowClick = ro ? '' : (b.personId ? `openPersonDrawer('${b.personId}')` : (b.eventRow ? `openDetailDrawer(${b.eventRow})` : ''));
           return `<tr class="${isNext ? 'next-highlight' : (isPast ? 'past-row' : '')} ${gCls}" ${rowClick ? `onclick="${rowClick}"` : 'style="cursor:default"'}>
             <td data-label="#" class="num" style="color:var(--ink-faint);font-weight:700">${i + 1}</td>
             <td data-label="תאריך" class="num" style="white-space:nowrap"><strong>${b.day}</strong> <span style="color:var(--ink-muted)">ב${esc(b.month)}</span></td>
@@ -4518,11 +4556,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <td data-label="מפגש / הערה" data-full="1" style="color:var(--ink-muted)">${[b.eventName, b.note].filter(Boolean).map(esc).join(' · ') || '—'}</td>
             <td data-label="סטטוס" style="white-space:nowrap">${isNext ? `<span class="tag tag-next">הקרוב · ${esc(daysUntil(b.isoDate))}</span>` : (isPast ? '<span class="tag tag-muted">עבר</span>' : `<span class="tag tag-teal">${esc(daysUntil(b.isoDate))}</span>`)}</td>
             <td data-label="חגגנו" onclick="event.stopPropagation()">
-              <button class="btn ${isDone ? 'btn-primary' : 'btn-outline'} btn-xs" type="button" onclick="toggleBirthdayCelebrated('${b.id}')">${isDone ? 'נחגג ✓' : 'סמן'}</button>
+              ${ro
+                ? `<span class="tag ${isDone ? 'tag-ok' : 'tag-muted'}">${isDone ? 'נחגג ✓' : '—'}</span>`
+                : `<button class="btn ${isDone ? 'btn-primary' : 'btn-outline'} btn-xs" type="button" onclick="toggleBirthdayCelebrated('${b.id}')">${isDone ? 'נחגג ✓' : 'סמן'}</button>`}
             </td>
             <td data-label="פעולות" onclick="event.stopPropagation()" style="white-space:nowrap">
               <a class="btn btn-ghost btn-xs" href="${buildBirthdayWA(b)}" target="_blank" rel="noopener">ברכה</a>
-              ${b.source === 'custom' ? `<button class="btn btn-ghost btn-xs" type="button" style="color:var(--danger)" onclick="deleteCustomBirthday('${b.id}')">מחק</button>` : ''}
+              ${!ro && b.source === 'custom' ? `<button class="btn btn-ghost btn-xs" type="button" style="color:var(--danger)" onclick="deleteCustomBirthday('${b.id}')">מחק</button>` : ''}
             </td>
           </tr>`;
         }).join('')}</tbody></table></div></div>` : `<div class="empty"><strong>אין ימי הולדת בחתך זה</strong></div>`}`;
@@ -4608,7 +4648,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </select>
           <div style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--ink-muted)">
             <label for="defOnInput">תקציב קבוע למפגש:</label>
-            <input id="defOnInput" type="number" min="0" step="10" value="${esc(state.defaultOngoingBudget)}" style="width:74px;height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-weight:700;text-align:center" />
+            <input id="defOnInput" type="number" min="0" step="10" value="${esc(state.defaultOngoingBudget)}" ${isHelperMode() ? 'disabled title="לצפייה בלבד במצב עוזר מדריך"' : ''} style="width:74px;height:34px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-weight:700;text-align:center" />
             <span>₪</span>
           </div>
           ${state.budgetMonth !== 'all' ? `<button class="btn btn-ghost btn-xs" type="button" onclick="toggleBM('all')">איפוס סינון</button>` : ''}
@@ -4686,31 +4726,32 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             m.special > 0 ? `מיוחד ${fmtILS(m.special)}` : '',
             m.copay > 0 ? `הכנסה -${fmtILS(m.copay)}` : ''
           ].filter(Boolean).join(' · ');
+          const canEd = canEditEvent(e);
           rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
             ${dateCellHtml}
             <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
             <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
-              <div class="inline-money">
+              ${canEd ? `<div class="inline-money">
                 <input id="${inpId}" type="number" step="0.01" min="0" value="${m.hasActual ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}" onkeydown="if(event.key==='Enter'){saveInlineActual(${e.row},'${inpId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineActual(${e.row},'${inpId}')">✓</button>
-              </div>
+              </div>` : `<span class="num" style="color:var(--ink-muted)">${m.hasActual ? fmtILS(m.actOngoingNum) : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—')}</span>`}
             </td>
             <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
-              <div class="inline-money">
+              ${canEd ? `<div class="inline-money">
                 <input id="${spId}" type="number" step="0.01" min="0" value="${m.special > 0 ? m.special : ''}" placeholder="0" style="${m.special > 0 ? 'border-color:var(--gold-line);color:var(--gold);font-weight:700' : ''}" onkeydown="if(event.key==='Enter'){saveInlineSpecialCombo(${e.row},'${spId}','${spNoteId}')}" />
-              </div>
+              </div>` : `<span class="num" style="color:var(--ink-muted)">${m.special > 0 ? fmtILS(m.special) : '—'}</span>`}
             </td>
             <td data-label="פירוט הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
-              <div class="inline-text">
+              ${canEd ? `<div class="inline-text">
                 <input id="${spNoteId}" type="text" value="${esc(e.classification || '')}" placeholder="למשל: ציוד / כיבוד..." style="${e.classification ? 'border-color:var(--gold-line);font-weight:600' : ''}" onkeydown="if(event.key==='Enter'){saveInlineSpecialCombo(${e.row},'${spId}','${spNoteId}')}" />
                 <button class="inline-save" type="button" title="אישור סכום הוצאה מיוחדת + פירוט" onclick="saveInlineSpecialCombo(${e.row},'${spId}','${spNoteId}')">✓</button>
-              </div>
+              </div>` : `<span style="font-size:.78rem;color:var(--ink-muted)">${esc(e.classification || '—')}</span>`}
             </td>
             <td data-label="השתתפות עצמית (הכנסה)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
-              <div class="inline-money">
+              ${canEd ? `<div class="inline-money">
                 <input id="${copId}" type="number" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0" style="${m.copay > 0 ? 'border-color:var(--ok);color:var(--ok);font-weight:700' : ''}" onkeydown="if(event.key==='Enter'){saveInlineCopay(${e.row},'${copId}')}" />
                 <button class="inline-save" type="button" onclick="saveInlineCopay(${e.row},'${copId}')">✓</button>
-              </div>
+              </div>` : `<span class="num" style="color:var(--ink-muted)">${m.copay > 0 ? fmtILS(m.copay) : '—'}</span>`}
             </td>
             <td data-label="סה״כ נטו" class="num mob-budget-net" style="white-space:nowrap">
               ${m.hasActual || ((m.special > 0 || m.copay > 0) && m.estOngoing === 0)
@@ -4718,11 +4759,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                 : `<span class="money-est">${fmtILS(m.effectiveTotal)} <small>משוער</small></span>`}
             </td>
             <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
-              <button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>
+              ${canEd
+                ? `<button type="button" class="mob-edit-btn" onclick="openDetailDrawer(${e.row})">עריכה ✎</button>`
+                : `<span class="tag tag-muted" style="font-size:.76rem">אירוע עבר · לצפייה בלבד</span>`}
             </td>
             <td class="mob-acc-cell" onclick="event.stopPropagation()">
               <button type="button" class="mob-acc-btn" aria-expanded="${bOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${bKey}')">
-                <span>עריכת סכומים</span>
+                <span>${canEd ? 'עריכת סכומים' : 'פרטים'}</span>
                 <span class="mob-acc-meta">${esc(bMeta)}</span>
                 <span class="mob-acc-chev">▾</span>
               </button>
@@ -4743,6 +4786,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       $('#bMonth')?.addEventListener('change', e => { state.budgetMonth = e.target.value; renderAll(); });
       $('#defOnInput')?.addEventListener('change', e => {
+        if (isHelperMode()) return;
         const v = Math.max(0, Number(e.target.value) || 0);
         state.defaultOngoingBudget = v;
         storeSet('ny_default_ongoing', String(v));
@@ -5268,6 +5312,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
     window.openDetailDrawer = rowNum => {
       const ev = state.events.find(e => e.row === rowNum); if (!ev) return;
+      if (!canEditEvent(ev)) { toast('לא ניתן לערוך אירוע שכבר עבר במצב עוזר מדריך'); return; }
+      const helperOnly = isHelperMode();
       const m = getBudgetMetrics(ev);
       const initParts = getEventDateParts(ev);
       const siblings = getParallelSiblings(ev);
@@ -5282,7 +5328,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             ${m.effectiveTotal > 0 ? `<span class="tag tag-gold num">${fmtILS(m.effectiveTotal)}</span>` : ''}
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button type="button" class="btn btn-outline btn-xs" onclick="openAddParallelEvent(${ev.row})">+ אירוע במקביל</button>
+            ${!helperOnly ? `<button type="button" class="btn btn-outline btn-xs" onclick="openAddParallelEvent(${ev.row})">+ אירוע במקביל</button>` : ''}
             <a class="btn btn-outline btn-xs" href="${buildWA(ev)}" target="_blank" rel="noopener">וואטסאפ</a>
             <a class="btn btn-outline btn-xs" href="${buildGCal(ev)}" target="_blank" rel="noopener">יומן</a>
           </div>
@@ -5291,10 +5337,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <span>במקביל באותו יום:</span>
           ${siblings.map(s => `<button type="button" class="par-sibling-link" onclick="openDetailDrawer(${s.row})">${esc(s.event)} ↗</button>`).join('')}
         </div>` : ''}
+        ${helperOnly ? `<div class="card" style="padding:10px 12px;margin-bottom:12px;background:var(--surface-subtle);font-size:.82rem;color:var(--ink-muted)">
+          <div style="font-weight:700;color:var(--ink);margin-bottom:4px">מצב עוזר מדריך — עדכון שיבוצים והוצאות בלבד</div>
+          <div>${ev.speaker ? `דובר/ת: <strong>${esc(ev.speaker)}</strong> · ` : ''}${ev.content ? `תוכן: <strong>${esc(ev.content)}</strong>` : ''}</div>
+          ${ev.notes ? `<div style="margin-top:3px">הערות: ${esc(ev.notes)}</div>` : ''}
+        </div>` : ''}
         <form id="editRowForm" class="form-grid">
-          <div class="field"><label>תאריך (dd/mm/yyyy)</label><div id="drawerDatePicker"></div></div>
-          <div class="form-grid two"><div class="field"><label>אירוע</label><input name="event" value="${esc(ev.event)}"/></div><div class="field"><label>דובר/ת</label><input name="speaker" value="${esc(ev.speaker)}"/></div></div>
-          <div class="field"><label>תוכן</label><div id="drawerContentPicker"></div></div>
+          ${!helperOnly ? `
+            <div class="field"><label>תאריך (dd/mm/yyyy)</label><div id="drawerDatePicker"></div></div>
+            <div class="form-grid two"><div class="field"><label>אירוע</label><input name="event" value="${esc(ev.event)}"/></div><div class="field"><label>דובר/ת</label><input name="speaker" value="${esc(ev.speaker)}"/></div></div>
+            <div class="field"><label>תוכן</label><div id="drawerContentPicker"></div></div>
+          ` : ''}
           <div class="field"><label>עוזרי מדריך (בחירה מרשימת הנוער)</label><div id="drawerHelpersPicker"></div></div>
           <div class="field"><label>הכנת אוכל (בחירה מרשימת הנוער)</label><div id="drawerFoodPicker"></div></div>
           <div class="field"><label>שטיפת כלים (בחירה מרשימת הנוער)</label><div id="drawerDishesPicker"></div></div>
@@ -5306,20 +5359,20 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="field"><label>השתתפות עצמית - הכנסה (₪)</label><input name="copay" type="number" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0"/></div>
             <div class="field"><label>פירוט הוצאה מיוחדת / סיווג</label><input name="classification" value="${esc(ev.classification)}"/></div>
           </div>
-          <div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>
+          ${!helperOnly ? `<div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>` : ''}
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור וסנכרן בכל הלשוניות</button>
-            <button class="btn btn-outline" type="button" id="delEventBtn" style="color:var(--danger);height:40px">מחק אירוע</button>
+            ${!helperOnly ? `<button class="btn btn-outline" type="button" id="delEventBtn" style="color:var(--danger);height:40px">מחק אירוע</button>` : ''}
           </div>
         </form>`;
       $('#detailOverlay').classList.add('open');
 
-      const datePicker = mountDatePicker($('#drawerDatePicker'), {
+      const datePicker = !helperOnly ? mountDatePicker($('#drawerDatePicker'), {
         initial: initParts,
         defaultViewYear: YEAR_START[state.year] || 2026,
         defaultViewMonth: 9
-      });
-      const contentPicker = mountContentPicker($('#drawerContentPicker'), ev.content, ev.event);
+      }) : null;
+      const contentPicker = !helperOnly ? mountContentPicker($('#drawerContentPicker'), ev.content, ev.event) : null;
       const foodPicker = mountClosedDutyPicker($('#drawerFoodPicker'), parseDutySelection(ev.food));
       const dishesPicker = mountClosedDutyPicker($('#drawerDishesPicker'), parseDutySelection(ev.dishes));
       const helpersPicker = mountClosedDutyPicker($('#drawerHelpersPicker'), parseDutySelection(ev.helpers), { helpersOnly: true });
@@ -5330,9 +5383,21 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const actRaw = String(fd.actOngoing ?? '').trim();
         const spRaw = String(fd.special ?? '').trim();
         const cpRaw = String(fd.copay ?? '').trim();
+        closeDrawer();
+        if (helperOnly) {
+          await applyEventPatch(rowNum, {
+            food: foodPicker.getValue(),
+            dishes: dishesPicker.getValue(),
+            helpers: helpersPicker.getValue(),
+            actOngoing: actRaw === '' ? null : parseMoney(actRaw),
+            special: spRaw === '' ? 0 : parseMoney(spRaw),
+            copay: cpRaw === '' ? 0 : parseMoney(cpRaw),
+            classification: fd.classification
+          }, { toastMsg: 'השיבוצים וההוצאות נשמרו וסונכרנו' });
+          return;
+        }
         const pickedDate = datePicker.getValue();
         const dateChanged = datePicker.isDirty() && pickedDate;
-        closeDrawer();
         await applyEventPatch(rowNum, {
           date: dateChanged ? String(pickedDate.day) : ev.date,
           month: dateChanged ? pickedDate.monthName : ev.month,
@@ -5417,6 +5482,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
     window.openVolunteerModal = (rowNum, defaultField = 'food') => {
       const ev = state.events.find(e => e.row === rowNum); if (!ev) return;
+      if (!canEditEvent(ev)) { toast('לא ניתן לשנות שיבוצים באירוע שכבר עבר במצב עוזר מדריך'); return; }
       let activeField = ['food', 'dishes', 'helpers'].includes(defaultField) ? defaultField : 'food';
       const draft = {
         food: parseDutySelection(ev.food),
@@ -5533,7 +5599,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         <p style="margin:0 0 12px;font-size:.83rem;color:var(--ink-muted)">הדביקו את כתובת ה-Web App מ-Apps Script (מסתיימת ב-<code>/exec</code>).</p>
         <form id="apiCfg" class="form-grid">
           <div class="field"><label>כתובת /exec</label><input name="url" type="url" dir="ltr" value="${esc(state.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-          <div class="field"><label>סיסמת Apps Script (אופציונלי)</label><input name="pw" type="password" placeholder="ריק אם לא הוגדרה" /></div>
+          <div class="field"><label>סיסמת Apps Script (מדריך או עוזר מדריך)</label><input name="pw" type="password" placeholder="ריק אם לא הוגדרה" /></div>
+          <div class="field"><label>מצב תצוגה מקומי</label>
+            <select name="role">
+              <option value="staff" ${state.role !== 'helper' ? 'selected' : ''}>מדריך (גישה מלאה)</option>
+              <option value="helper" ${state.role === 'helper' ? 'selected' : ''}>עוזר מדריך (מוגבל: שיבוצים והוצאות מהיום והלאה)</option>
+            </select>
+          </div>
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור והתחבר</button>
             <button class="btn btn-outline" type="button" id="clrApi" style="height:40px">נתונים מקומיים</button>
@@ -5545,10 +5617,20 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const u = String(fd.url || '').trim();
         state.apiUrl = u;
         if (u) storeSet('ny_gas_url', u); else storeDel('ny_gas_url');
+        const chosenRole = fd.role === 'helper' ? 'helper' : 'staff';
+        state.role = chosenRole;
+        sessSet('ny_user_role', chosenRole);
         if (u && fd.pw) {
           try {
             const r = await apiPost({ action: 'login', password: fd.pw });
-            if (r.ok && r.token) { state.token = r.token; sessSet('ny_staff_token', r.token); }
+            if (r.ok && r.token) {
+              state.token = r.token;
+              sessSet('ny_staff_token', r.token);
+              if (r.role) {
+                state.role = r.role;
+                sessSet('ny_user_role', r.role);
+              }
+            }
           } catch (_) {}
         }
         closeModal(); await loadData(state.year);

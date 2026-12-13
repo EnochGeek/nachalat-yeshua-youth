@@ -476,7 +476,7 @@
       border-end-end-radius: 16px;
     }
     .month-table tbody tr { background: transparent !important; border: none; box-shadow: none !important; }
-    .mob-acc-cell, .mob-edit-cell, .mob-unassigned { display: none; }
+    .mob-acc-cell, .mob-edit-cell, .mob-unassigned, .mob-sec-topic { display: none; }
     .month-table tbody td {
       background: var(--surface);
       border-bottom: 0.5px solid var(--border);
@@ -1771,7 +1771,7 @@
       .schedule-month-table tbody tr.mob-expanded td.mob-sched-content {
         align-items: flex-end !important;
       }
-      .schedule-month-table tbody tr:not(.mob-expanded) td.mob-sched-content .sched-topic-sub {
+      .schedule-month-table tbody td.mob-sched-content .sched-topic-sub {
         display: none;
       }
       /* Read-only in Schedule on mobile until user taps Edit */
@@ -1785,7 +1785,13 @@
       .schedule-month-table tbody td.mob-acc-cell {
         display: none !important;
       }
+      .schedule-month-table tbody td.mob-sec-topic {
+        grid-column: 1 / 7; grid-row: 3;
+        font-size: 0.94rem; font-weight: 600; color: var(--ink);
+        line-height: 1.45;
+      }
       /* Spread expanded details horizontally across 2 equal 50/50 columns */
+      .schedule-month-table tbody tr.mob-expanded td.mob-sec-topic,
       .schedule-month-table tbody tr.mob-expanded td.mob-sec-helpers,
       .schedule-month-table tbody tr.mob-expanded td.mob-sec-food,
       .roster-table tbody tr.mob-expanded td.mob-sec-father,
@@ -1794,12 +1800,12 @@
         padding-top: 9px !important;
         margin-top: 4px;
       }
-      .schedule-month-table tbody td.mob-sec-helpers { grid-column: 1 / 4; grid-row: 3; }
-      .schedule-month-table tbody td.mob-sec-food    { grid-column: 4 / 7; grid-row: 3; }
-      .schedule-month-table tbody td.mob-sec-dishes  { grid-column: 1 / 4; grid-row: 4; }
-      .schedule-month-table tbody td.mob-sec-cost    { grid-column: 4 / 7; grid-row: 4; }
-      .schedule-month-table tbody td.mob-sec-notes   { grid-column: 1 / 7; grid-row: 5; }
-      .schedule-month-table tbody td.mob-edit-cell   { grid-column: 1 / 7; grid-row: 6; }
+      .schedule-month-table tbody td.mob-sec-helpers { grid-column: 1 / 4; grid-row: 4; }
+      .schedule-month-table tbody td.mob-sec-food    { grid-column: 4 / 7; grid-row: 4; }
+      .schedule-month-table tbody td.mob-sec-dishes  { grid-column: 1 / 4; grid-row: 5; }
+      .schedule-month-table tbody td.mob-sec-cost    { grid-column: 4 / 7; grid-row: 5; }
+      .schedule-month-table tbody td.mob-sec-notes   { grid-column: 1 / 7; grid-row: 6; }
+      .schedule-month-table tbody td.mob-edit-cell   { grid-column: 1 / 7; grid-row: 7; }
       .mob-edit-btn {
         width: 100%;
         min-height: 42px;
@@ -3652,6 +3658,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div>${renderContentTypePill(e, !isHelperMode())}</div>
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
           </td>
+          ${cp.topic ? `<td data-label="${esc(cp.type === 'מסר' ? 'נושא המסר' : cp.type === 'סדנה' ? 'נושא הסדנה' : cp.type === 'טיול' ? 'פרטי הטיול' : cp.type === 'כנס' ? 'נושא הכנס' : 'תוכן האירוע')}" data-full="1" class="mob-sec mob-sec-topic">${esc(cp.topic)}</td>` : ''}
           <td data-label="עוזרי מדריך" class="${canEd ? 'duty-edit-cell ' : ''}mob-sec mob-sec-helpers"${canEd ? ` title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')"` : ''}>
             ${helpersHtml || (canEd && !e.isPast ? `<span class="assign-link">+ שבץ</span><span class="mob-unassigned">טרם שובץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>

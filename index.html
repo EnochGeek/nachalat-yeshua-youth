@@ -1330,20 +1330,57 @@
     /* ===== Floating Riseup-Inspired Bottom Tab Bar ===== */
     .mobile-nav {
       position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline: 14px; z-index: 45;
-      background: rgba(251, 248, 241, 0.92);
-      backdrop-filter: saturate(190%) blur(22px);
-      -webkit-backdrop-filter: saturate(190%) blur(22px);
-      border: 1px solid rgba(32, 24, 12, 0.08);
+      background: rgba(251, 248, 241, 0.86);
+      backdrop-filter: saturate(200%) blur(24px);
+      -webkit-backdrop-filter: saturate(200%) blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
       border-radius: var(--pill);
-      box-shadow: 0 10px 30px rgba(32, 24, 12, 0.11);
+      box-shadow: 0 10px 30px rgba(32, 24, 12, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
       display: grid; grid-template-columns: repeat(3, 1fr);
       padding: 5px;
       gap: 2px;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
     }
     html[data-theme="dark"] .mobile-nav {
-      background: rgba(28, 30, 38, 0.92);
-      border-color: rgba(255, 255, 255, 0.10);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: rgba(28, 30, 38, 0.86);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .mnav-glass-pill {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 0;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: var(--pill);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.74) 100%);
+      backdrop-filter: saturate(210%) blur(14px);
+      -webkit-backdrop-filter: saturate(210%) blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 4px 14px rgba(32, 24, 12, 0.10), inset 0 1px 1px rgba(255, 255, 255, 1);
+      transition: transform 0.34s cubic-bezier(0.32, 1.28, 0.64, 1), width 0.28s cubic-bezier(0.32, 1.28, 0.64, 1), background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      opacity: 0;
+      will-change: transform, width;
+    }
+    .mnav-glass-pill.is-ready { opacity: 1; }
+    .mobile-nav.is-dragging .mnav-glass-pill {
+      transition: transform 0.04s linear, width 0.16s ease, background 0.15s ease, box-shadow 0.15s ease;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(235, 241, 255, 0.45) 100%);
+      border-color: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 8px 22px rgba(59, 91, 255, 0.20), inset 0 1px 2px rgba(255, 255, 255, 1);
+    }
+    html[data-theme="dark"] .mnav-glass-pill {
+      background: linear-gradient(180deg, rgba(66, 74, 98, 0.82) 0%, rgba(44, 49, 64, 0.74) 100%);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+    }
+    html[data-theme="dark"] .mobile-nav.is-dragging .mnav-glass-pill {
+      background: linear-gradient(180deg, rgba(96, 114, 170, 0.48) 0%, rgba(56, 66, 98, 0.38) 100%);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: 0 8px 24px rgba(100, 130, 255, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.28);
     }
     @media (max-width: 859px) {
       .container { padding-bottom: 94px; }
@@ -1424,6 +1461,7 @@
       html[data-theme="dark"] .drawer-box { background: #16181F; }
       .drawer-box .modal-head { margin: 0 -18px 14px; padding: 16px 18px 12px; background: #FAF7F0; }
       html[data-theme="dark"] .drawer-box .modal-head { background: #16181F; }
+      .overlay.open .drawer-box { animation: drawerSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 
       /* Transform all multi-column tables into Riseup-inspired compact, readable stacked cards */
       .month-split-wrap, .roster-split-wrap, .table-scroll, .budget-table-wrap, .schedule-table-wrap {
@@ -1565,6 +1603,7 @@
       .month-table tbody tr.mob-expanded td.mob-sec {
         display: flex !important;
         padding-top: 6px !important;
+        animation: mobSecIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .month-table tbody td.mob-acc-cell {
         display: flex !important;
@@ -1658,6 +1697,7 @@
       .roster-table tbody tr.mob-expanded td.mob-sec {
         display: flex !important;
         padding-top: 6px !important;
+        animation: mobSecIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .roster-table tbody tr.mob-expanded td.mob-sec-father { grid-column: 1 / 2 !important; }
       .roster-table tbody tr.mob-expanded td.mob-sec-mother { grid-column: 2 / -1 !important; }
@@ -1809,25 +1849,27 @@
     }
     @media (min-width: 860px) { .mobile-nav { display: none; } }
     .mnav-btn {
+      position: relative; z-index: 1;
       border: none; background: transparent; color: #5C5850;
       padding: 7px 2px; border-radius: var(--pill); cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
       font-size: 0.68rem; font-weight: 600;
-      transition: all 0.2s var(--spring);
+      transition: color 0.18s ease, transform 0.2s var(--spring);
     }
     html[data-theme="dark"] .mnav-btn { color: var(--ink-faint); }
     .mnav-btn:active { transform: scale(0.93); }
-    .mnav-btn svg { width: 19px; height: 19px; }
-    .mnav-btn.active {
+    .mnav-btn svg { width: 19px; height: 19px; transition: transform 0.2s var(--spring); }
+    .mnav-btn.active,
+    .mnav-btn.is-hover {
       color: #3B5BFF;
-      background: #FFFFFF;
+      background: transparent;
       font-weight: 700;
-      box-shadow: 0 3px 10px rgba(32, 24, 12, 0.09);
     }
-    html[data-theme="dark"] .mnav-btn.active {
+    .mnav-btn.is-hover svg { transform: scale(1.1); }
+    html[data-theme="dark"] .mnav-btn.active,
+    html[data-theme="dark"] .mnav-btn.is-hover {
       color: #7C96FF;
-      background: #2A2E3B;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      background: transparent;
     }
 
     /* ===== Translucent iOS Sheets, Drawers & Modals ===== */
@@ -1838,7 +1880,20 @@
       -webkit-backdrop-filter: blur(8px);
       display: none; align-items: center; justify-content: center; padding: 18px;
     }
-    .overlay.open { display: flex; }
+    .overlay.open { display: flex; animation: overlayFadeIn 0.18s ease-out; }
+    .overlay.open .modal-box { animation: modalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    #appContent.tab-anim-in { animation: tabViewIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes drawerSlideUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes tabViewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mobSecIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .overlay.open, .overlay.open .modal-box, .overlay.open .drawer-box,
+      #appContent.tab-anim-in, .month-table tbody tr.mob-expanded td.mob-sec,
+      .roster-table tbody tr.mob-expanded td.mob-sec { animation: none !important; }
+      .mob-acc-chev { transition: none !important; }
+    }
     .overlay.drawer { justify-content: flex-start; padding: 12px; }
     .modal-box {
       width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; scroll-padding-bottom: 78px;
@@ -2562,7 +2617,8 @@
     <div id="appContent"></div>
   </main>
 
-  <nav class="mobile-nav" aria-label="ניווט תחתון">
+  <nav class="mobile-nav" id="mobileNav" aria-label="ניווט תחתון">
+    <span class="mnav-glass-pill" id="mnavGlassPill" aria-hidden="true"></span>
     <button class="mnav-btn active" data-tab="schedule">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
       <span>לו״ז</span>
@@ -3376,6 +3432,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         }
       }
       $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+      if (typeof syncMobileGlassPill === 'function') requestAnimationFrame(() => syncMobileGlassPill());
       $('#syncDot').classList.toggle('live', state.isLive);
       $('#configApiBtn').title = state.isLive ? 'מחובר חי ל-Google Sheets (לחצו להגדרות)' : 'חבר ל-Google Sheets';
 
@@ -6122,7 +6179,116 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     });
     $('#configApiBtn').addEventListener('click', openApiConfigModal);
     $('#yearSelect').addEventListener('change', e => { state.monthFilter = 'all'; state.budgetMonth = 'all'; state.bdayMonth = 'all'; loadData(e.target.value); });
-    $$('[data-tab]').forEach(b => b.addEventListener('click', () => { closeColPopover(); state.tab = b.dataset.tab; renderAll(); }));
+    function syncMobileGlassPill(targetBtn) {
+      const nav = $('#mobileNav');
+      const pill = $('#mnavGlassPill');
+      if (!nav || !pill || getComputedStyle(nav).display === 'none') return;
+      const btn = targetBtn || nav.querySelector('.mnav-btn.active');
+      if (!btn) return;
+      const navRect = nav.getBoundingClientRect();
+      if (!navRect.width) return;
+      const btnRect = btn.getBoundingClientRect();
+      const x = btnRect.left - navRect.left;
+      pill.style.width = btnRect.width + 'px';
+      pill.style.transform = `translate3d(${x}px, 0, 0)`;
+      pill.classList.add('is-ready');
+    }
+
+    function switchTabWithAnim(nextTab) {
+      if (!nextTab || state.tab === nextTab) { syncMobileGlassPill(); return; }
+      state.tab = nextTab;
+      renderAll();
+      const ac = $('#appContent');
+      if (ac) {
+        ac.classList.remove('tab-anim-in');
+        void ac.offsetWidth;
+        ac.classList.add('tab-anim-in');
+      }
+    }
+
+    $$('[data-tab]').forEach(b => b.addEventListener('click', e => {
+      if (b.dataset.skipClick === '1') { delete b.dataset.skipClick; return; }
+      closeColPopover();
+      switchTabWithAnim(b.dataset.tab);
+    }));
+
+    (() => {
+      const nav = $('#mobileNav');
+      const pill = $('#mnavGlassPill');
+      if (!nav || !pill) return;
+      const btns = Array.from(nav.querySelectorAll('.mnav-btn'));
+      let pointerId = null, startX = 0, dragging = false, hoverBtn = null;
+
+      const btnAtX = clientX => {
+        let best = null, bestDist = Infinity;
+        for (const b of btns) {
+          const r = b.getBoundingClientRect();
+          if (clientX >= r.left && clientX <= r.right) return b;
+          const d = Math.abs(clientX - (r.left + r.width / 2));
+          if (d < bestDist) { bestDist = d; best = b; }
+        }
+        return best;
+      };
+
+      const movePillToX = clientX => {
+        const navRect = nav.getBoundingClientRect();
+        const pad = 5;
+        const pillW = parseFloat(pill.style.width) || (btns[0] ? btns[0].getBoundingClientRect().width : 90);
+        const minX = pad;
+        const maxX = Math.max(pad, navRect.width - pillW - pad);
+        const rawX = clientX - navRect.left - pillW / 2;
+        const clampedX = Math.max(minX, Math.min(maxX, rawX));
+        pill.style.transform = `translate3d(${clampedX}px, 0, 0) scale(1.05, 1.08)`;
+        const over = btnAtX(clientX);
+        if (over !== hoverBtn) {
+          if (hoverBtn) hoverBtn.classList.remove('is-hover');
+          hoverBtn = over;
+          if (hoverBtn) hoverBtn.classList.add('is-hover');
+        }
+      };
+
+      nav.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        dragging = false;
+        hoverBtn = null;
+      });
+
+      nav.addEventListener('pointermove', e => {
+        if (e.pointerId !== pointerId) return;
+        if (!dragging && Math.abs(e.clientX - startX) > 6) {
+          dragging = true;
+          nav.classList.add('is-dragging');
+          try { nav.setPointerCapture(pointerId); } catch {}
+        }
+        if (dragging) movePillToX(e.clientX);
+      });
+
+      const endDrag = e => {
+        if (e.pointerId !== pointerId) return;
+        const wasDragging = dragging;
+        const chosen = hoverBtn || btnAtX(e.clientX);
+        pointerId = null;
+        dragging = false;
+        if (hoverBtn) hoverBtn.classList.remove('is-hover');
+        hoverBtn = null;
+        nav.classList.remove('is-dragging');
+        if (wasDragging && chosen) {
+          chosen.dataset.skipClick = '1';
+          setTimeout(() => { delete chosen.dataset.skipClick; }, 60);
+          closeColPopover();
+          switchTabWithAnim(chosen.dataset.tab);
+        } else {
+          syncMobileGlassPill();
+        }
+      };
+
+      nav.addEventListener('pointerup', endDrag);
+      nav.addEventListener('pointercancel', endDrag);
+      window.addEventListener('resize', () => syncMobileGlassPill());
+      requestAnimationFrame(() => syncMobileGlassPill());
+    })();
     $('#detailOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeDrawer(); });
     $('#modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
     document.addEventListener('click', e => {

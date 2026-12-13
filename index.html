@@ -1523,8 +1523,8 @@
 
       /* Schedule Mobile: 2-line compact card (Row 1: Date + Event | Row 2: Speaker + Content Pill, tap card to expand) */
       .schedule-month-table tbody tr:not(.month-hdr-row):not(.grp-gap) {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: start;
       }
       .schedule-month-table tbody td.mob-sched-date {
         grid-column: 1; grid-row: 1;
@@ -1532,14 +1532,14 @@
         font-size: 0.84rem; white-space: nowrap !important;
       }
       .schedule-month-table tbody td.mob-sched-ev {
-        grid-column: 2 / 4; grid-row: 1; min-width: 0;
+        grid-column: 2 / 5; grid-row: 1; min-width: 0;
         flex-direction: row !important; align-items: center; gap: 5px;
       }
       .schedule-month-table tbody td.mob-sched-ev .ev-name {
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%;
       }
       .schedule-month-table tbody tr.par-sub td.mob-sched-ev {
-        grid-column: 1 / 4;
+        grid-column: 1 / 5;
       }
       .schedule-month-table tbody td.mob-sched-speaker {
         grid-column: 1 / 3; grid-row: 2;
@@ -1548,16 +1548,28 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .schedule-month-table tbody td.mob-sched-content {
-        grid-column: 3; grid-row: 2;
+        grid-column: 3 / 5; grid-row: 2;
         align-items: flex-end !important; justify-content: center;
       }
       .schedule-month-table tbody tr:not(.mob-expanded) td.mob-sched-content .sched-topic-sub {
         display: none;
       }
+      /* Read-only in Schedule on mobile until user taps Edit */
+      .schedule-month-table .duty-edit-cell,
+      .schedule-month-table .mob-sched-content {
+        pointer-events: none;
+      }
+      .schedule-month-table .ctype-caret { display: none; }
       .schedule-month-table tbody td.mob-acc-cell {
         display: none !important;
       }
-      .schedule-month-table tbody td.mob-sec { grid-row: auto; }
+      /* Spread expanded details horizontally across 2 columns */
+      .schedule-month-table tbody td.mob-sec-helpers { grid-column: 1 / 3; grid-row: 3; }
+      .schedule-month-table tbody td.mob-sec-food    { grid-column: 3 / 5; grid-row: 3; }
+      .schedule-month-table tbody td.mob-sec-dishes  { grid-column: 1 / 3; grid-row: 4; }
+      .schedule-month-table tbody td.mob-sec-cost    { grid-column: 3 / 5; grid-row: 4; }
+      .schedule-month-table tbody td.mob-sec-notes   { grid-column: 1 / 5; grid-row: 5; }
+      .schedule-month-table tbody td.mob-edit-cell   { grid-column: 1 / 5; grid-row: 6; }
       .mob-edit-btn {
         width: 100%;
         height: 36px;
@@ -3235,17 +3247,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div>${renderContentTypePill(e, true)}</div>
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
           </td>
-          <td data-label="עוזרי מדריך" class="duty-edit-cell mob-sec" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">
+          <td data-label="עוזרי מדריך" class="duty-edit-cell mob-sec mob-sec-helpers" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">
             ${helpersHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
+          <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec mob-sec-food" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
             ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="שטיפת כלים" class="duty-edit-cell mob-sec" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
+          <td data-label="שטיפת כלים" class="duty-edit-cell mob-sec mob-sec-dishes" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">
             ${dishesHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
-          <td data-label="סה״כ הוצאה" class="num mob-sec">${budgetCellHtml}</td>
-          <td data-label="הערות" data-full="1" class="mob-sec" style="color:var(--ink-muted);font-size:.78rem">
+          <td data-label="סה״כ הוצאה" class="num mob-sec mob-sec-cost">${budgetCellHtml}</td>
+          <td data-label="הערות" data-full="1" class="mob-sec mob-sec-notes" style="color:var(--ink-muted);font-size:.78rem">
             ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : esc(e.notes || '—')}
           </td>
           <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">

@@ -1581,37 +1581,37 @@
       }
       .budget-month-table tbody td.mob-sec { grid-row: auto; }
 
-      /* Personal Details Mobile: compact 1-line row (Name + Grade + Helper + Chevron) */
+      /* Personal Details Mobile: compact 1-line row (Name + Grade + Helper + Chevron), expand for details */
       .roster-table tbody tr.roster-main-row {
         grid-template-columns: minmax(0, 1fr) auto auto auto !important;
         align-items: center !important;
         gap: 6px 8px !important;
         padding: 10px 12px !important;
       }
-      .roster-table tbody tr.roster-main-row td::before { display: none !important; }
-      .roster-table tbody tr.roster-main-row td:first-child { min-width: 0; }
+      .roster-table tbody tr.roster-main-row td:not(.mob-sec)::before { display: none !important; }
+      .roster-table tbody tr.roster-main-row td.mob-roster-name { grid-column: 1; grid-row: 1; min-width: 0; }
+      .roster-table tbody tr.roster-main-row td.mob-roster-grade { grid-column: 2; grid-row: 1; }
+      .roster-table tbody tr.roster-main-row td.mob-roster-helper { grid-column: 3; grid-row: 1; }
+      .roster-table tbody tr.roster-main-row td.mob-acc-cell { grid-column: 4; grid-row: 1; }
       .roster-table tbody tr.roster-main-row .youth-name {
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%;
       }
-      .roster-table tbody tr.roster-main-row td.roster-sum-cell {
-        flex-direction: row !important; align-items: center !important; justify-content: flex-end;
+      .roster-table tbody td.mob-sec {
+        display: none !important;
+        grid-column: 1 / -1;
       }
-      .roster-table tbody tr.roster-main-row .roster-sum-badges { display: none; }
-      .roster-table tbody tr.roster-detail-row {
-        display: block !important;
-        margin-top: -4px;
-        padding: 10px 12px !important;
-        grid-template-columns: 1fr !important;
+      .roster-table tbody tr.mob-expanded td.mob-sec {
+        display: flex !important;
+        padding-top: 6px !important;
       }
-      .roster-table tbody tr.roster-detail-row td {
-        display: block !important;
-        padding: 0 !important;
+      .roster-table tbody tr.mob-expanded td.mob-sec-bday { grid-column: 1 / 2 !important; }
+      .roster-table tbody tr.mob-expanded td.mob-sec-consent { grid-column: 2 / -1 !important; }
+      .roster-table tbody td.mob-acc-cell {
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
       }
-      .roster-detail-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px 12px !important;
-      }
-      .roster-detail-item.is-full { grid-column: 1 / -1; }
+      .roster-table .mob-acc-btn { padding: 4px 8px; min-width: 28px; }
 
       /* Schedule Mobile: 2-line compact card (Row 1: Date + Event | Row 2: Speaker + Content Pill, tap card to expand) */
       .schedule-month-table tbody tr:not(.month-hdr-row):not(.grp-gap) {
@@ -1910,13 +1910,16 @@
       border-bottom: 0.5px solid var(--border);
     }
     .roster-table tbody td:first-child { position: relative; padding-inline-start: 16px; border-inline-start: 0.5px solid var(--border); }
-    .roster-table tbody td:last-child { padding-inline-end: 14px; border-inline-end: 0.5px solid var(--border); }
+    .roster-table tbody td:last-child,
+    .roster-table tbody td.roster-notes-cell { padding-inline-end: 14px; border-inline-end: 0.5px solid var(--border); }
     .roster-table tbody tr.grp-first td { border-top: 0.5px solid var(--border); }
     .roster-table tbody tr.grp-first td:first-child { border-start-start-radius: 14px; }
-    .roster-table tbody tr.grp-first td:last-child { border-start-end-radius: 14px; }
+    .roster-table tbody tr.grp-first td:last-child,
+    .roster-table tbody tr.grp-first td.roster-notes-cell { border-start-end-radius: 14px; }
     .roster-table tbody tr.grp-last td { border-bottom: 0.5px solid var(--border); }
     .roster-table tbody tr.grp-last td:first-child { border-end-start-radius: 14px; }
-    .roster-table tbody tr.grp-last td:last-child { border-end-end-radius: 14px; }
+    .roster-table tbody tr.grp-last td:last-child,
+    .roster-table tbody tr.grp-last td.roster-notes-cell { border-end-end-radius: 14px; }
     .roster-table tbody tr.grp-gap,
     .roster-table tbody tr.grp-gap:hover { background: transparent !important; cursor: default !important; }
     .roster-table tbody tr.grp-gap td {
@@ -4580,94 +4583,81 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         </div>` : ''}
 
         <div class="roster-split-wrap"><table class="roster-table">
-          <colgroup><col style="width:34%"/><col style="width:14%"/><col style="width:24%"/><col style="width:28%"/></colgroup>
+          <colgroup><col style="width:16%"/><col style="width:7%"/><col style="width:17%"/><col style="width:17%"/><col style="width:12%"/><col style="width:9%"/><col style="width:9%"/><col style="width:13%"/></colgroup>
           <thead><tr>
             ${thBtn('name', 'שם מלא')}
             ${thBtn('grade', 'כיתה', gradeBadge)}
+            ${thBtn('father', 'אבא', fatherBadge)}
+            ${thBtn('mother', 'אמא', motherBadge)}
+            ${thBtn('birthday', 'תאריך לידה', bdayBadge)}
+            ${thBtn('consent', 'אישור הורים', consentBadge)}
             <th>עוזר מדריך</th>
-            ${thBtn('consent', 'פרטים נוספים', consentBadge)}
+            <th>הערות / רגישויות</th>
           </tr></thead><tbody>${filtered.length ? (() => {
             const splitByGrade = ps.col === 'grade';
-            const rowsHtml = ['<tr class="grp-gap" aria-hidden="true"><td colspan="4"></td></tr>'];
+            const rowsHtml = ['<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>'];
             filtered.forEach((p, idx) => {
               const prev = idx > 0 ? filtered[idx - 1] : null;
               const nextP = idx < filtered.length - 1 ? filtered[idx + 1] : null;
               const isFirst = !prev || (splitByGrade && prev.grade !== p.grade);
               const isLast = !nextP || (splitByGrade && nextP.grade !== p.grade);
               if (idx > 0 && isFirst) {
-                rowsHtml.push('<tr class="grp-gap" aria-hidden="true"><td colspan="4"></td></tr>');
+                rowsHtml.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
               }
               const gCls = p.active === false ? '' : gradeColorClass(p.grade);
               const mNum = getPersonBirthMonthNum(p);
               const ro = isHelperMode();
-              const isOpen = state.expandedMobRows.has('p_' + p.id);
-              const bdayHtml = (p.birthMonth && p.birthDay)
-                ? `<span class="tag tag-gold num" dir="${p.birthYear ? 'ltr' : 'rtl'}">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>`
-                : '<span style="color:var(--ink-faint)">—</span>';
+              const pKey = 'p_' + p.id;
+              const pOpen = state.expandedMobRows.has(pKey);
               rowsHtml.push(`
-                <tr class="roster-main-row ${p.active === false ? 'past-row' : gCls} ${isFirst ? 'grp-first' : ''} ${isLast && !isOpen ? 'grp-last' : ''} ${isOpen ? 'is-open' : ''}" onclick="togglePersonRow('${p.id}')">
-                  <td data-label="שם מלא">
+                <tr class="roster-main-row ${p.active === false ? 'past-row' : gCls} ${isFirst ? 'grp-first' : ''} ${isLast ? 'grp-last' : ''} ${pOpen ? 'mob-expanded' : ''}" onclick="handlePersonTap(this,'${p.id}','${pKey}')">
+                  <td data-label="שם מלא" class="mob-roster-name">
                     <strong class="youth-name">${esc(getPersonFullName(p))}</strong>
                   </td>
-                  <td data-label="כיתה"><span class="grade-pill ${gradeColorClass(p.grade)}">${esc(p.grade || '—')}</span></td>
-                  <td data-label="עוזר מדריך" onclick="event.stopPropagation()">
+                  <td data-label="כיתה" class="mob-roster-grade"><span class="grade-pill ${gradeColorClass(p.grade)}">${esc(p.grade || '—')}</span></td>
+                  <td data-label="אבא" class="mob-sec">${renderParentCell(p.fatherName, p.fatherPhone)}</td>
+                  <td data-label="אמא" class="mob-sec">${renderParentCell(p.motherName, p.motherPhone)}</td>
+                  <td data-label="תאריך לידה" class="num mob-sec mob-sec-bday" style="white-space:nowrap">${p.birthMonth && p.birthDay ? `<span class="tag tag-gold" dir="${p.birthYear ? 'ltr' : 'rtl'}">${p.birthYear ? esc(formatPartsDDMMYYYY({ day: p.birthDay, month: mNum, year: p.birthYear })) : `${p.birthDay} ב${esc(p.birthMonth)} · ${mNum}`}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
+                  <td data-label="אישור הורים" class="mob-sec mob-sec-consent" onclick="event.stopPropagation()">
+                    ${ro
+                      ? `<span class="tag ${p.parentConsent ? 'tag-ok' : 'tag-muted'}">${p.parentConsent ? '✓ מאושר' : 'חסר'}</span>`
+                      : `<button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>`}
+                  </td>
+                  <td data-label="עוזר מדריך" class="mob-roster-helper" onclick="event.stopPropagation()">
                     ${ro
                       ? `<span class="tag ${p.isHelper ? 'tag-ok' : 'tag-muted'}">${p.isHelper ? '✓ עוזר מדריך' : '—'}</span>`
                       : `<button class="consent-btn ${p.isHelper ? 'ok' : ''}" type="button" onclick="toggleHelperRole('${p.id}')">${p.isHelper ? '✓ עוזר מדריך' : '—'}</button>`}
                   </td>
-                  <td class="roster-sum-cell">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
-                      <div class="roster-sum-badges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                        <span class="tag ${p.parentConsent ? 'tag-ok' : 'tag-muted'}" style="font-size:.72rem">${p.parentConsent ? 'אישור ✓' : 'ללא אישור'}</span>
-                        ${p.note ? `<span class="tag tag-warn" style="font-size:.72rem">רגישות / הערה</span>` : ''}
-                      </div>
-                      <span class="roster-chev" aria-hidden="true">▾</span>
-                    </div>
+                  <td data-label="הערות / רגישויות" data-full="1" class="mob-sec roster-notes-cell" style="font-size:.78rem;color:var(--ink-muted)">
+                    ${p.note ? esc(p.note) : '<span style="color:var(--ink-faint)">—</span>'}
+                  </td>
+                  ${!ro ? `<td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
+                    <button type="button" class="mob-edit-btn" onclick="openPersonDrawer('${p.id}')">עריכה ✎</button>
+                  </td>` : ''}
+                  <td class="mob-acc-cell" onclick="event.stopPropagation()">
+                    <button type="button" class="mob-acc-btn" aria-expanded="${pOpen ? 'true' : 'false'}" onclick="toggleMobRow(this,'${pKey}')">
+                      <span class="mob-acc-chev">▾</span>
+                    </button>
                   </td>
                 </tr>`);
-              if (isOpen) {
-                rowsHtml.push(`
-                <tr class="roster-detail-row ${p.active === false ? 'past-row' : gCls} ${isLast ? 'grp-last' : ''}">
-                  <td colspan="4">
-                    <div class="roster-detail-grid">
-                      <div class="roster-detail-item">
-                        <span class="roster-detail-lbl">אבא</span>
-                        <div>${renderParentCell(p.fatherName, p.fatherPhone)}</div>
-                      </div>
-                      <div class="roster-detail-item">
-                        <span class="roster-detail-lbl">אמא</span>
-                        <div>${renderParentCell(p.motherName, p.motherPhone)}</div>
-                      </div>
-                      <div class="roster-detail-item">
-                        <span class="roster-detail-lbl">תאריך לידה</span>
-                        <div>${bdayHtml}</div>
-                      </div>
-                      <div class="roster-detail-item">
-                        <span class="roster-detail-lbl">אישור הורים</span>
-                        <div>${ro
-                          ? `<span class="tag ${p.parentConsent ? 'tag-ok' : 'tag-muted'}">${p.parentConsent ? '✓ מאושר' : 'חסר'}</span>`
-                          : `<button class="consent-btn ${p.parentConsent ? 'ok' : ''}" type="button" onclick="toggleParentConsent('${p.id}')">${p.parentConsent ? '✓ מאושר' : 'חסר'}</button>`}</div>
-                      </div>
-                      <div class="roster-detail-item is-full" style="grid-column:1 / -1">
-                        <span class="roster-detail-lbl">הערות / רגישויות</span>
-                        <div style="font-size:.84rem;color:var(--ink-muted)">${p.note ? esc(p.note) : '<span style="color:var(--ink-faint)">—</span>'}</div>
-                      </div>
-                    </div>
-                    ${!ro ? `<div class="roster-detail-actions"><button type="button" class="btn btn-outline btn-xs" onclick="openPersonDrawer('${p.id}')">עריכה ✎</button></div>` : ''}
-                  </td>
-                </tr>`);
-              }
             });
             return rowsHtml.join('');
-          })() : `<tr class="grp-gap" aria-hidden="true"><td colspan="4"></td></tr><tr class="grp-first grp-last"><td colspan="4" style="text-align:center;padding:28px;color:var(--ink-muted);cursor:default"><strong>לא נמצאו חניכים בסינון זה</strong> · <button type="button" class="btn btn-ghost btn-xs" onclick="clearPeopleFilters()">איפוס סינון</button></td></tr>`}</tbody></table></div>`;
+          })() : `<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr><tr class="grp-first grp-last"><td colspan="8" style="text-align:center;padding:28px;color:var(--ink-muted);cursor:default"><strong>לא נמצאו חניכים בסינון זה</strong> · <button type="button" class="btn btn-ghost btn-xs" onclick="clearPeopleFilters()">איפוס סינון</button></td></tr>`}</tbody></table></div>`;
 
       $('#peopleSearch')?.addEventListener('input', e => { state.peopleSearch = e.target.value; renderAll(); const n = $('#peopleSearch'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
     }
-    window.togglePersonRow = pid => {
-      const k = 'p_' + pid;
-      if (state.expandedMobRows.has(k)) state.expandedMobRows.delete(k);
-      else state.expandedMobRows.add(k);
-      renderAll();
+    window.handlePersonTap = (tr, personId, key) => {
+      if (window.innerWidth < 768) {
+        if (tr && key) {
+          const open = tr.classList.toggle('mob-expanded');
+          const btn = tr.querySelector('.mob-acc-btn');
+          if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) state.expandedMobRows.add(key);
+          else state.expandedMobRows.delete(key);
+        }
+        return;
+      }
+      if (!isHelperMode()) openPersonDrawer(personId);
     };
 
     function renderPeopleBirthdays(all, upcoming, nextB, subSwitcher) {

@@ -1508,9 +1508,9 @@
       }
       .budget-month-table tbody td.mob-sec { grid-row: auto; }
 
-      /* Schedule Mobile: 2-line compact card (Row 1: Date + Event + Content Pill | Row 2: Speaker + Details Pill) */
+      /* Schedule Mobile: 2-line compact card (Row 1: Date + Event | Row 2: Speaker + Content Pill + Details Pill) */
       .schedule-month-table tbody tr:not(.month-hdr-row):not(.grp-gap) {
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
         align-items: center;
       }
       .schedule-month-table tbody td.mob-sched-date {
@@ -1519,21 +1519,14 @@
         font-size: 0.84rem; white-space: nowrap !important;
       }
       .schedule-month-table tbody td.mob-sched-ev {
-        grid-column: 2; grid-row: 1; min-width: 0;
+        grid-column: 2 / 5; grid-row: 1; min-width: 0;
         flex-direction: row !important; align-items: center; gap: 5px;
       }
       .schedule-month-table tbody td.mob-sched-ev .ev-name {
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%;
       }
       .schedule-month-table tbody tr.par-sub td.mob-sched-ev {
-        grid-column: 1 / 3;
-      }
-      .schedule-month-table tbody td.mob-sched-content {
-        grid-column: 3; grid-row: 1;
-        align-items: flex-end !important; justify-content: center;
-      }
-      .schedule-month-table tbody tr:not(.mob-expanded) td.mob-sched-content .sched-topic-sub {
-        display: none;
+        grid-column: 1 / 5;
       }
       .schedule-month-table tbody td.mob-sched-speaker {
         grid-column: 1 / 3; grid-row: 2;
@@ -1541,8 +1534,15 @@
         font-size: 0.83rem; color: var(--ink-muted);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      .schedule-month-table tbody td.mob-acc-cell {
+      .schedule-month-table tbody td.mob-sched-content {
         grid-column: 3; grid-row: 2;
+        align-items: center !important; justify-content: flex-end;
+      }
+      .schedule-month-table tbody tr:not(.mob-expanded) td.mob-sched-content .sched-topic-sub {
+        display: none;
+      }
+      .schedule-month-table tbody td.mob-acc-cell {
+        grid-column: 4; grid-row: 2;
       }
       .schedule-month-table tbody td.mob-sec { grid-row: auto; }
 
@@ -3150,12 +3150,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const evCls = eventColorClass(e);
         const foodHtml = renderDutyBullets(e.food);
         const dishesHtml = renderDutyBullets(e.dishes, 'gold');
+        const helpersHtml = renderDutyBullets(e.helpers);
         const mShort = (MONTHS_META.find(x => x.name === e.month) || {}).short || e.month;
         const cp = parseContentField(e.content, e.event);
         const pm = parMeta[idx];
         const { isMonthFirst, isMonthLast, spanReachesEnd } = getMonthGroupFlags(items, idx, pm);
         if (isMonthFirst) {
-          bodyRows.push(renderMonthHeaderRow(items, idx, 8));
+          bodyRows.push(renderMonthHeaderRow(items, idx, 9));
         }
         const parRowCls = pm.isGrouped ? (pm.isLastInGroup ? 'par-sub' : (pm.isFirstInGroup ? 'par-head' : 'par-head par-sub')) : '';
         const grpCls = `${isMonthFirst ? 'grp-first' : ''} ${isMonthLast ? 'grp-last' : ''}`;
@@ -3174,6 +3175,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const sKey = 's_' + e.row;
         const sOpen = state.expandedMobRows.has(sKey);
         const sSummary = [
+          parsePeopleList(e.helpers).length ? 'עוזרים ✓' : '',
           parsePeopleList(e.food).length ? 'אוכל ✓' : 'אוכל —',
           parsePeopleList(e.dishes).length ? 'כלים ✓' : 'כלים —',
           (m.grossAlloc > 0 || m.copay > 0) ? fmtILS(m.effectiveTotal) : ''
@@ -3191,6 +3193,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <td data-label="תוכן" class="mob-sched-content" onclick="event.stopPropagation()">
             <div>${renderContentTypePill(e, true)}</div>
             ${cp.topic ? `<div class="sched-topic-sub">${esc(cp.topic)}</div>` : ''}
+          </td>
+          <td data-label="עוזרי מדריך" class="duty-edit-cell mob-sec" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">
+            ${helpersHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
           </td>
           <td data-label="הכנת אוכל" class="duty-edit-cell mob-sec" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">
             ${foodHtml || (!e.isPast ? `<span class="assign-link">+ שבץ</span>` : '<span style="color:var(--ink-faint)">—</span>')}
@@ -3211,16 +3216,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </td>
         </tr>`);
       });
-      bodyRows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="8"></td></tr>');
+      bodyRows.push('<tr class="grp-gap" aria-hidden="true"><td colspan="9"></td></tr>');
 
       return `<div id="scheduleStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="scheduleTableWrap" class="month-split-wrap schedule-table-wrap"><table class="month-table schedule-month-table">
-        <colgroup><col style="width:10%"/><col style="width:18%"/><col style="width:9%"/><col style="width:16%"/><col style="width:12%"/><col style="width:12%"/><col style="width:11%"/><col style="width:12%"/></colgroup>
+        <colgroup><col style="width:9%"/><col style="width:16%"/><col style="width:9%"/><col style="width:14%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:9%"/><col style="width:10%"/></colgroup>
         <thead><tr>
-          <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>
+          <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>עוזרי מדריך</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>
         </tr></thead><tbody>${bodyRows.join('')}</tbody><tfoot><tr>
           <td data-full="1" colspan="2">סה״כ (${items.length})</td>
           <td data-full="1" colspan="2" class="foot-sub">נטו לאחר קיזוז השתתפות עצמית${totalCopay > 0 ? ` (-${fmtILS(totalCopay)})` : ''}</td>
+          <td data-label="עוזרי מדריך">—</td>
           <td data-label="הכנת אוכל">${missingFood ? `<span class="tag tag-warn">${missingFood} חסרים</span>` : '<span class="tag tag-ok">מלא</span>'}</td>
           <td data-label="שטיפת כלים">${missingDishes ? `<span class="tag tag-warn">${missingDishes} חסרים</span>` : '<span class="tag tag-ok">מלא</span>'}</td>
           <td data-label="סה״כ הוצאה" data-full="1" style="white-space:nowrap" class="num"><div class="foot-stack"><span class="foot-sub">מוקצה: ${fmtILS(sumAllocTotal)}</span><span class="foot-main">בפועל: ${fmtILS(sumActTotal)}</span></div></td>
@@ -3482,9 +3488,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <span style="font-size:.76rem;color:var(--ink-faint)">לחצו על כל תא לשיבוץ מרשימת הנוער</span>
         </div>
         <div class="month-split-wrap"><table class="month-table">
-          <colgroup><col style="width:12%"/><col style="width:22%"/><col style="width:23%"/><col style="width:25%"/><col style="width:18%"/></colgroup>
+          <colgroup><col style="width:12%"/><col style="width:22%"/><col style="width:18%"/><col style="width:23%"/><col style="width:25%"/></colgroup>
           <thead><tr>
-            <th>תאריך</th><th>אירוע</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>עוזרים</th>
+            <th>תאריך</th><th>אירוע</th><th>עוזרי מדריך</th><th>הכנת אוכל</th><th>שטיפת כלים</th>
           </tr></thead><tbody>${(() => {
             const rows = [];
             items.forEach((e, idx) => {
@@ -3505,9 +3511,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               rows.push(`<tr class="${isNext ? 'next-highlight' : (e.isPast ? 'past-row' : '')} ${evCls} ${parRowCls} ${grpCls}" onclick="openDetailDrawer(${e.row})">
                 ${dateCellHtml}
                 <td data-label="אירוע">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${isNext ? ' <span class="tag tag-next">הקרוב</span>' : ''}${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
+                <td data-label="עוזרי מדריך" data-full="1" class="duty-edit-cell" title="שיבוץ עוזרי מדריך מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">${h || (!e.isPast ? `<span class="assign-link" style="border-bottom-color:var(--border-strong);color:var(--ink-faint)">+ עוזרי מדריך</span>` : '<span style="color:var(--ink-faint)">—</span>')}</td>
                 <td data-label="הכנת אוכל" class="duty-edit-cell" title="שיבוץ אוכל מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'food')">${f || (!e.isPast ? `<span class="assign-link">+ שבץ אוכל</span>` : '<span style="color:var(--ink-faint)">—</span>')}</td>
                 <td data-label="שטיפת כלים" class="duty-edit-cell" title="שיבוץ כלים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'dishes')">${d || (!e.isPast ? `<span class="assign-link">+ שבץ כלים</span>` : '<span style="color:var(--ink-faint)">—</span>')}</td>
-                <td data-label="עוזרים" data-full="1" class="duty-edit-cell" title="שיבוץ עוזרים מרשימת הנוער" onclick="event.stopPropagation();openVolunteerModal(${e.row},'helpers')">${h || (!e.isPast ? `<span class="assign-link" style="border-bottom-color:var(--border-strong);color:var(--ink-faint)">+ עוזרים</span>` : '<span style="color:var(--ink-faint)">—</span>')}</td>
               </tr>`);
             });
             return rows.join('');
@@ -4613,7 +4619,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     window.toggleBM = m => { state.budgetMonth = (m === 'all' || state.budgetMonth === m) ? 'all' : m; renderAll(); };
 
     /* ==================== Closed-List Duty Picker & Modals ==================== */
-    const DUTY_LABELS = { food: 'הכנת אוכל', dishes: 'שטיפת כלים', helpers: 'עוזרים' };
+    const DUTY_LABELS = { food: 'הכנת אוכל', dishes: 'שטיפת כלים', helpers: 'עוזרי מדריך' };
 
     function parseDutySelection(raw) {
       const opts = getActiveRosterOptions();
@@ -5139,9 +5145,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <div class="field"><label>תאריך (dd/mm/yyyy)</label><div id="drawerDatePicker"></div></div>
           <div class="form-grid two"><div class="field"><label>אירוע</label><input name="event" value="${esc(ev.event)}"/></div><div class="field"><label>דובר/ת</label><input name="speaker" value="${esc(ev.speaker)}"/></div></div>
           <div class="field"><label>תוכן</label><div id="drawerContentPicker"></div></div>
+          <div class="field"><label>עוזרי מדריך (בחירה מרשימת הנוער)</label><div id="drawerHelpersPicker"></div></div>
           <div class="field"><label>הכנת אוכל (בחירה מרשימת הנוער)</label><div id="drawerFoodPicker"></div></div>
           <div class="field"><label>שטיפת כלים (בחירה מרשימת הנוער)</label><div id="drawerDishesPicker"></div></div>
-          <div class="field"><label>עוזרים (בחירה מרשימת הנוער)</label><div id="drawerHelpersPicker"></div></div>
           <div class="form-grid two">
             <div class="field"><label>הוצאה שוטפת בפועל (₪)</label><input name="actOngoing" type="number" step="0.01" min="0" value="${m.hasActual ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}"/></div>
             <div class="field"><label>הוצאה מיוחדת (₪)</label><input name="special" type="number" step="0.01" min="0" value="${m.special > 0 ? m.special : ''}" placeholder="0"/></div>
@@ -5271,9 +5277,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       openModal(`<div class="modal-head"><h2>שיבוץ תורנויות מרשימת הנוער</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
         <p style="margin:0 0 10px;font-size:.84rem;color:var(--ink-muted)"><strong>${esc(ev.event)}</strong> · ${esc(ev.date)} ב${esc(ev.month)}</p>
         <div class="seg" id="volRoleTabs" style="width:100%;margin-bottom:10px;justify-content:space-between">
+          <button type="button" class="seg-btn ${activeField === 'helpers' ? 'active' : ''}" data-role="helpers" style="flex:1;justify-content:center">עוזרי מדריך (<span id="cnt_helpers">${draft.helpers.length}</span>)</button>
           <button type="button" class="seg-btn ${activeField === 'food' ? 'active' : ''}" data-role="food" style="flex:1;justify-content:center">הכנת אוכל (<span id="cnt_food">${draft.food.length}</span>)</button>
           <button type="button" class="seg-btn ${activeField === 'dishes' ? 'active' : ''}" data-role="dishes" style="flex:1;justify-content:center">שטיפת כלים (<span id="cnt_dishes">${draft.dishes.length}</span>)</button>
-          <button type="button" class="seg-btn ${activeField === 'helpers' ? 'active' : ''}" data-role="helpers" style="flex:1;justify-content:center">עוזרים (<span id="cnt_helpers">${draft.helpers.length}</span>)</button>
         </div>
         <div id="volPickerMount"></div>
         <div class="sheet-sticky-foot">

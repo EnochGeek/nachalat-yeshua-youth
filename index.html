@@ -13,39 +13,39 @@
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Apple iOS HIG Light System Palette */
-      --bg: #F2F2F7;
+      /* Riseup-Inspired Warm Cream & Cobalt Light Palette */
+      --bg: #F6F2E8;
       --surface: #FFFFFF;
-      --surface-subtle: rgba(118, 118, 128, 0.08);
-      --surface-solid-subtle: #ECECF1;
-      --surface-hover: #F7F7FA;
-      --glass: rgba(255, 255, 255, 0.74);
-      --glass-strong: rgba(255, 255, 255, 0.86);
-      --glass-highlight: rgba(255, 255, 255, 0.9);
-      --border: rgba(60, 60, 67, 0.11);
-      --border-strong: rgba(60, 60, 67, 0.20);
+      --surface-subtle: #EFEAE0;
+      --surface-solid-subtle: #ECE6D8;
+      --surface-hover: #FAF8F2;
+      --glass: rgba(246, 242, 232, 0.86);
+      --glass-strong: rgba(255, 255, 255, 0.94);
+      --glass-highlight: rgba(255, 255, 255, 0.92);
+      --border: rgba(32, 24, 12, 0.08);
+      --border-strong: rgba(32, 24, 12, 0.16);
       --ink: #1C1C1E;
-      --ink-muted: #636366;
-      --ink-faint: #8E8E93;
-      --accent: #007AFF;
-      --accent-hover: #0066D6;
-      --accent-soft: rgba(0, 122, 255, 0.11);
+      --ink-muted: #5C5850;
+      --ink-faint: #847F75;
+      --accent: #3B5BFF;
+      --accent-hover: #2948E6;
+      --accent-soft: #E8EEFF;
       --gold: #B26A00;
       --gold-line: #FF9F0A;
-      --gold-soft: rgba(255, 159, 10, 0.12);
+      --gold-soft: rgba(255, 159, 10, 0.14);
       --ok: #248A3D;
-      --ok-soft: rgba(52, 199, 89, 0.13);
+      --ok-soft: rgba(52, 199, 89, 0.14);
       --warn: #B25E00;
-      --warn-soft: rgba(255, 149, 0, 0.13);
+      --warn-soft: rgba(255, 149, 0, 0.14);
       --danger: #D70015;
       --danger-soft: rgba(255, 59, 48, 0.12);
       /* Refined iOS-native muted tints for Event Categories */
       --ev-purple-bg: rgba(175, 82, 222, 0.075);
       --ev-purple-bar: #AF52DE;
       --ev-purple-ink: #7D2EA8;
-      --ev-blue-bg: rgba(0, 122, 255, 0.07);
-      --ev-blue-bar: #007AFF;
-      --ev-blue-ink: #0055B8;
+      --ev-blue-bg: rgba(59, 91, 255, 0.065);
+      --ev-blue-bar: #3B5BFF;
+      --ev-blue-ink: #2948E6;
       --ev-red-bg: rgba(255, 55, 95, 0.07);
       --ev-red-bar: #FF375F;
       --ev-red-ink: #B81D3D;
@@ -58,12 +58,12 @@
       --gr-9-bg: rgba(255, 149, 0, 0.075); --gr-9-bar: #FF9500; --gr-9-ink: #A35B00; --gr-9-pill: rgba(255, 149, 0, 0.15);
       --gr-10-bg: rgba(255, 55, 95, 0.07); --gr-10-bar: #FF375F; --gr-10-ink: #B81D3D; --gr-10-pill: rgba(255, 55, 95, 0.14);
       --gr-11-bg: rgba(175, 82, 222, 0.075); --gr-11-bar: #AF52DE; --gr-11-ink: #7D2EA8; --gr-11-pill: rgba(175, 82, 222, 0.15);
-      --gr-12-bg: rgba(0, 122, 255, 0.07); --gr-12-bar: #007AFF; --gr-12-ink: #0055B8; --gr-12-pill: rgba(0, 122, 255, 0.14);
-      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
-      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.035), 0 0.5px 1px rgba(0, 0, 0, 0.04);
-      --shadow-md: 0 20px 50px rgba(0, 0, 0, 0.14), 0 4px 14px rgba(0, 0, 0, 0.06);
-      --shadow-glass: 0 8px 30px rgba(0, 0, 0, 0.07), inset 0 1px 0 var(--glass-highlight);
-      --radius: 20px;
+      --gr-12-bg: rgba(59, 91, 255, 0.065); --gr-12-bar: #3B5BFF; --gr-12-ink: #2948E6; --gr-12-pill: rgba(59, 91, 255, 0.14);
+      --shadow-xs: 0 2px 10px rgba(32, 24, 12, 0.04);
+      --shadow-card: 0 4px 18px rgba(32, 24, 12, 0.045), 0 0 0 1px rgba(32, 24, 12, 0.04);
+      --shadow-md: 0 20px 50px rgba(32, 24, 12, 0.14), 0 4px 14px rgba(32, 24, 12, 0.06);
+      --shadow-glass: 0 8px 30px rgba(32, 24, 12, 0.07), inset 0 1px 0 var(--glass-highlight);
+      --radius: 22px;
       --radius-lg: 26px;
       --radius-sm: 12px;
       --pill: 999px;
@@ -73,23 +73,23 @@
     }
 
     html[data-theme="dark"] {
-      /* Apple iOS HIG OLED Dark System Palette */
-      --bg: #000000;
-      --surface: #1C1C1E;
-      --surface-subtle: rgba(118, 118, 128, 0.22);
-      --surface-solid-subtle: #2C2C2E;
-      --surface-hover: #242426;
-      --glass: rgba(28, 28, 30, 0.74);
-      --glass-strong: rgba(34, 34, 38, 0.86);
+      /* Riseup-Inspired Dark Palette */
+      --bg: #0E0F13;
+      --surface: #1A1C23;
+      --surface-subtle: rgba(255, 255, 255, 0.08);
+      --surface-solid-subtle: #232631;
+      --surface-hover: #242733;
+      --glass: rgba(26, 28, 35, 0.80);
+      --glass-strong: rgba(30, 32, 40, 0.90);
       --glass-highlight: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.10);
       --border-strong: rgba(255, 255, 255, 0.20);
       --ink: #FFFFFF;
       --ink-muted: #AEAEB2;
       --ink-faint: #8E8E93;
-      --accent: #0A84FF;
-      --accent-hover: #409CFF;
-      --accent-soft: rgba(10, 132, 255, 0.18);
+      --accent: #5C7AFF;
+      --accent-hover: #758FFF;
+      --accent-soft: rgba(92, 122, 255, 0.18);
       --gold: #FFD60A;
       --gold-line: #FF9F0A;
       --gold-soft: rgba(255, 159, 10, 0.16);
@@ -201,13 +201,13 @@
     .nav-tab:active { transform: scale(0.96); }
     .nav-tab.active {
       background: var(--surface);
-      color: var(--ink);
-      text-shadow: 0 0 0.35px currentColor;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+      color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(32, 24, 12, 0.08), 0 0.5px 1px rgba(32, 24, 12, 0.04);
     }
     html[data-theme="dark"] .nav-tab.active {
       background: var(--surface-solid-subtle);
-      color: #FFFFFF;
+      color: #7C96FF;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.40), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
     }
     .nav-tab.active::after { display: none; }
@@ -284,11 +284,15 @@
     /* ===== Elevated iOS Next-Event Banner Card ===== */
     .next-strip {
       display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
-      background: var(--surface);
-      border: 0.5px solid var(--border);
+      background: linear-gradient(135deg, #EEF3FF 0%, #FFFFFF 100%);
+      border: 1px solid rgba(59, 91, 255, 0.15);
       border-radius: var(--radius);
-      padding: 14px 18px; margin-bottom: 14px;
+      padding: 15px 20px; margin-bottom: 14px;
       box-shadow: var(--shadow-card);
+    }
+    html[data-theme="dark"] .next-strip {
+      background: linear-gradient(135deg, rgba(92, 122, 255, 0.18) 0%, #1A1C23 100%);
+      border-color: rgba(92, 122, 255, 0.25);
     }
     .next-strip-main {
       display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 0.89rem;
@@ -1007,8 +1011,8 @@
       border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--shadow-card);
     }
     .progress-track {
-      position: relative; height: 9px; border-radius: var(--pill);
-      background: var(--surface-subtle); overflow: hidden; margin: 10px 0 8px;
+      position: relative; height: 14px; border-radius: var(--pill);
+      background: var(--accent-soft); overflow: hidden; margin: 10px 0 8px;
     }
     .progress-alloc { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--gold-line) 48%, transparent); border-radius: var(--pill); }
     .progress-act { position: relative; z-index: 1; height: 100%; background: var(--accent); border-radius: var(--pill); transition: width 0.35s var(--spring); }
@@ -1156,7 +1160,7 @@
       top: 64px;
       z-index: 30;
       padding: 13px 10px;
-      background: linear-gradient(180deg, #EBF0F7 0%, #E1E7F1 100%);
+      background: linear-gradient(180deg, #EEF2FC 0%, #E5EBF9 100%);
       color: var(--ink);
       border-top: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-strong));
       border-bottom: 2px solid color-mix(in srgb, var(--accent) 36%, var(--border-strong));

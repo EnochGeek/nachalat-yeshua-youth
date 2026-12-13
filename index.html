@@ -2334,7 +2334,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       addedEvents: safeJSON('ny_added_events_v1', {}),
       deletedRows: safeJSON('ny_deleted_rows_v1', {}),
       extraCopay: safeJSON('ny_extra_copay', {}),
-      expandedMobRows: new Set()
+      expandedMobRows: new Set(),
+      rosterBaseYear: 2026
     };
 
     window.toggleMobRow = (btn, key) => {
@@ -2537,8 +2538,25 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     function getPersonFullName(p) {
       return [p?.firstName, p?.lastName].filter(Boolean).join(' ').trim();
     }
+    function getProjectedPerson(p) {
+      if (!p || p.active === false) return p;
+      const targetYear = YEAR_START[state.year] || state.rosterBaseYear || 2026;
+      const baseYear = state.rosterBaseYear || 2026;
+      const diff = targetYear - baseYear;
+      if (!diff) return p;
+      const cleanG = String(p.grade || '').replace(/"/g, '״').trim();
+      const idx = GRADES_ORDER.indexOf(cleanG);
+      if (idx === -1) return p;
+      const nextIdx = idx + diff;
+      if (nextIdx < 0) return { ...p, grade: GRADES_ORDER[0] };
+      if (nextIdx < GRADES_ORDER.length) return { ...p, grade: GRADES_ORDER[nextIdx] };
+      return { ...p, active: false, note: p.note ? `${p.note} · בוגר/ת י״ב` : 'בוגר/ת י״ב' };
+    }
+    function getProjectedRoster() {
+      return state.roster.map(getProjectedPerson);
+    }
     function getActiveRosterOptions() {
-      const active = state.roster.filter(p => p.active !== false);
+      const active = getProjectedRoster().filter(p => p.active !== false);
       const firstCounts = {};
       active.forEach(p => { const f = (p.firstName || '').trim(); firstCounts[f] = (firstCounts[f] || 0) + 1; });
       return active.map(p => {
@@ -2897,6 +2915,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             if (ovChanged) storeSet('ny_budget_overrides', JSON.stringify(state.budgetOverrides));
             state.events = enrichEvents(res.events || [], false);
             state.sheetBirthdays = res.birthdays || [];
+            if (res.rosterBaseYear) state.rosterBaseYear = Number(res.rosterBaseYear) || 2026;
             if (Array.isArray(res.roster) && res.roster.length) state.roster = sortRoster(res.roster);
             state.budgetPlanned = res.budgetPlanned || 30000;
             state.budgetSpare = res.budgetSpare || 3000;
@@ -2907,6 +2926,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       }
 
       state.isLive = false;
+      state.rosterBaseYear = 2026;
       const demo = window.NACHALAT_DEMO_DATA || {};
       const validYears = Object.keys(demo).filter(y => (YEAR_START[y] || 2026) >= 2026);
       state.years = validYears.length ? validYears : ['תשפ״ז'];
@@ -3571,7 +3591,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const activeOpts = getActiveRosterOptions();
       const label = resolveRosterLabel(n, activeOpts);
       const opt = activeOpts.find(o => o.label === label || o.fullName === n || o.firstName === n);
-      return opt ? state.roster.find(p => p.id === opt.id) || null : null;
+      return opt ? getProjectedRoster().find(p => p.id === opt.id) || null : null;
     }
 
     function extractBirthdaysFromEvents(evs) {
@@ -3613,7 +3633,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const byKey = new Map();
 
       // 1. Birthdays directly from Personal Details roster (primary source)
-      state.roster.filter(p => p.active !== false && p.birthMonth && p.birthDay).forEach(p => {
+      getProjectedRoster().filter(p => p.active !== false && p.birthMonth && p.birthDay).forEach(p => {
         const mMeta = MONTHS_META.find(m => m.name === p.birthMonth);
         const d = Number(p.birthDay) || 1;
         const item = {
@@ -4055,8 +4075,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
     function renderPeople(evs) {
       const allBdays = getAllBirthdaysSorted(evs);
-      const activeRoster = state.roster.filter(p => p.active !== false);
-      const inactiveCount = state.roster.length - activeRoster.length;
+      const projRoster = sortRoster(getProjectedRoster());
+      const activeRoster = projRoster.filter(p => p.active !== false);
+      const inactiveCount = projRoster.length - activeRoster.length;
       const tIso = todayIso();
       const upcomingBdays = allBdays.filter(b => b.isoDate && b.isoDate >= tIso).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
       const nextB = upcomingBdays[0] || null;
@@ -4083,7 +4104,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       const q = state.peopleSearch.trim().toLowerCase();
       const pf = state.peopleFilters;
-      const filtered = state.roster.filter(p => {
+      const filtered = projRoster.filter(p => {
         if (state.peopleGrade === 'inactive') { if (p.active !== false) return false; }
         else {
           if (p.active === false) return false;

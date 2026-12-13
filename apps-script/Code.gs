@@ -369,6 +369,10 @@ function handleGetData(requestedYear, token) {
     events.push(item);
   }
 
+  if (isStaff) {
+    autoPromoteRosterIfNewSchoolYear();
+  }
+
   const response = {
     ok: true,
     role: isStaff ? 'staff' : 'youth',
@@ -376,7 +380,8 @@ function handleGetData(requestedYear, token) {
     year: activeYear,
     events: events,
     birthdays: readBirthdaysSheet(ss),
-    roster: isStaff ? readRosterSheet() : []
+    roster: isStaff ? readRosterSheet() : [],
+    rosterBaseYear: getLastPromotedSchoolYear()
   };
 
   if (isStaff) {
@@ -874,6 +879,89 @@ function sortRosterSheet(sheet, matchFirst, matchLast, matchGrade) {
     }
   }
   return matchedRow;
+}
+
+function getCurrentSchoolYearStart() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  return m >= 9 ? y : (y - 1);
+}
+
+function getLastPromotedSchoolYear() {
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty('LAST_PROMOTED_SCHOOL_YEAR');
+  const n = Number(raw);
+  return (n && n >= 2020) ? n : 2026;
+}
+
+function autoPromoteRosterIfNewSchoolYear() {
+  const currentSchoolYear = getCurrentSchoolYearStart();
+  const props = PropertiesService.getScriptProperties();
+  const rawLast = props.getProperty('LAST_PROMOTED_SCHOOL_YEAR');
+  if (!rawLast) {
+    props.setProperty('LAST_PROMOTED_SCHOOL_YEAR', String(Math.max(2026, currentSchoolYear)));
+    return false;
+  }
+  const lastYear = Number(rawLast) || 2026;
+  const steps = currentSchoolYear - lastYear;
+  if (steps <= 0) return false;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const freshLast = Number(props.getProperty('LAST_PROMOTED_SCHOOL_YEAR')) || 2026;
+    const freshSteps = currentSchoolYear - freshLast;
+    if (freshSteps <= 0) return false;
+
+    const ss = getRosterSpreadsheet();
+    const sheet = ss.getSheetByName(ROSTER_DETAILS_TAB);
+    if (!sheet) return false;
+
+    const values = sheet.getDataRange().getValues();
+    if (values.length < 2) {
+      props.setProperty('LAST_PROMOTED_SCHOOL_YEAR', String(currentSchoolYear));
+      return false;
+    }
+
+    const numCols = Math.max(values[0].length, 11);
+    let belowInactive = false;
+    let changed = false;
+
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i];
+      const first = cleanBidiStr(row[0]);
+      if (first === 'לא פעילים') { belowInactive = true; continue; }
+      const statusStr = cleanBidiStr(row[10] || '');
+      const isActive = statusStr === 'לא פעיל' ? false : (statusStr === 'פעיל' ? true : !belowInactive);
+      if (!isActive) continue;
+
+      const gradeClean = cleanBidiStr(row[2] || '').replace(/"/g, '״').trim();
+      const idx = GRADES_ORDER.indexOf(gradeClean);
+      if (idx === -1) continue;
+
+      const nextIdx = idx + freshSteps;
+      if (nextIdx < GRADES_ORDER.length) {
+        sheet.getRange(i + 1, 3).setValue(GRADES_ORDER[nextIdx]);
+        changed = true;
+      } else {
+        sheet.getRange(i + 1, 11).setValue('לא פעיל');
+        const oldNote = cleanBidiStr(row[9] || '');
+        if (oldNote.indexOf('בוגר') === -1) {
+          sheet.getRange(i + 1, 10).setValue(oldNote ? (oldNote + ' · בוגר/ת י״ב') : 'בוגר/ת י״ב');
+        }
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      sortRosterSheet(sheet, '', '', '');
+    }
+    props.setProperty('LAST_PROMOTED_SCHOOL_YEAR', String(currentSchoolYear));
+    return changed;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function handleUpsertPerson(payload, isNew) {

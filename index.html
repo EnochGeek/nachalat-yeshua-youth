@@ -5660,17 +5660,41 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     };
 
     window.openApiConfigModal = () => {
+      if (isHelperMode() && state.isLive) {
+        openModal(`<div class="modal-head"><h2>פרטי חיבור</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
+          <p style="margin:0 0 14px;font-size:.86rem;color:var(--ink-muted)">מחובר חי בתור <strong>עוזר מדריך</strong> (גישה מוגבלת: עדכון שיבוצים והוצאות מהיום והלאה, פרטים אישיים לצפייה בלבד).</p>
+          <div class="sheet-sticky-foot">
+            <button class="btn btn-outline" type="button" id="logoutApiBtn" style="flex:1;height:40px;color:var(--danger)">התנתק / החלף סיסמה</button>
+          </div>`);
+        $('#logoutApiBtn')?.addEventListener('click', async () => {
+          const oldTok = state.token;
+          state.token = '';
+          state.role = 'staff';
+          storeDel('ny_staff_token');
+          sessSet('ny_staff_token', '');
+          storeDel('ny_user_role');
+          sessSet('ny_user_role', 'staff');
+          if (state.apiUrl && oldTok) {
+            try { await apiPost({ action: 'logout', token: oldTok }); } catch (_) {}
+          }
+          closeModal();
+          toast('התנתקת מהמערכת');
+          await loadData(state.year);
+        });
+        return;
+      }
+
       openModal(`<div class="modal-head"><h2>חיבור ל-Google Sheets</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
         <p style="margin:0 0 12px;font-size:.83rem;color:var(--ink-muted)">הדביקו את כתובת ה-Web App מ-Apps Script (מסתיימת ב-<code>/exec</code>).</p>
         <form id="apiCfg" class="form-grid">
           <div class="field"><label>כתובת /exec</label><input name="url" type="url" dir="ltr" value="${esc(state.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" /></div>
           <div class="field"><label>סיסמת Apps Script (מדריך או עוזר מדריך)</label><input name="pw" type="password" placeholder="ריק אם לא הוגדרה" /></div>
-          <div class="field"><label>מצב תצוגה מקומי</label>
+          ${!state.isLive ? `<div class="field"><label>מצב תצוגה מקומי (ללא שרת)</label>
             <select name="role">
               <option value="staff" ${state.role !== 'helper' ? 'selected' : ''}>מדריך (גישה מלאה)</option>
               <option value="helper" ${state.role === 'helper' ? 'selected' : ''}>עוזר מדריך (מוגבל: שיבוצים והוצאות מהיום והלאה)</option>
             </select>
-          </div>
+          </div>` : ''}
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור והתחבר</button>
             ${state.token ? `<button class="btn btn-outline" type="button" id="logoutApiBtn" style="height:40px;color:var(--danger)">התנתק</button>` : ''}
@@ -5683,10 +5707,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const u = String(fd.url || '').trim();
         state.apiUrl = u;
         if (u) storeSet('ny_gas_url', u); else storeDel('ny_gas_url');
-        const chosenRole = fd.role === 'helper' ? 'helper' : 'staff';
-        state.role = chosenRole;
-        storeSet('ny_user_role', chosenRole);
-        sessSet('ny_user_role', chosenRole);
+        if (!state.isLive && fd.role) {
+          const chosenRole = fd.role === 'helper' ? 'helper' : 'staff';
+          state.role = chosenRole;
+          storeSet('ny_user_role', chosenRole);
+          sessSet('ny_user_role', chosenRole);
+        }
         if (u && fd.pw) {
           try {
             const r = await apiPost({ action: 'login', password: fd.pw });

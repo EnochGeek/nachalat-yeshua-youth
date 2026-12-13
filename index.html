@@ -3473,7 +3473,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       const parMeta = computeParallelMeta(items);
       $('#appContent').innerHTML = `
-        <div class="toolbar" style="max-width:1080px">
+        <div class="toolbar">
           <div class="search-box">${SEARCH_SVG}<input id="dutySearch" type="search" value="${esc(state.search)}" placeholder="חיפוש שם חניך או אירוע..." /></div>
           <div class="seg">
             <button class="seg-btn ${!state.onlyMissingDuties ? 'active' : ''}" onclick="setMissingOnly(false)">הכל</button>
@@ -3481,7 +3481,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </div>
           <span style="font-size:.76rem;color:var(--ink-faint)">לחצו על כל תא לשיבוץ מרשימת הנוער</span>
         </div>
-        <div class="month-split-wrap" style="max-width:1080px"><table class="month-table">
+        <div class="month-split-wrap"><table class="month-table">
           <colgroup><col style="width:12%"/><col style="width:22%"/><col style="width:23%"/><col style="width:25%"/><col style="width:18%"/></colgroup>
           <thead><tr>
             <th>תאריך</th><th>אירוע</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>עוזרים</th>
@@ -3604,7 +3604,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const items = evs.filter(e => e.event && !e.event.includes('פגרה'));
       const parMeta = computeParallelMeta(items);
       $('#appContent').innerHTML = `
-        <div class="month-split-wrap" style="max-width:1080px"><table class="month-table">
+        <div class="month-split-wrap"><table class="month-table">
           <colgroup><col style="width:11%"/><col style="width:21%"/><col style="width:13%"/><col style="width:17%"/><col style="width:38%"/></colgroup>
           <thead><tr>
             <th>תאריך</th><th>אירוע</th><th>דובר/ת</th><th>תוכן</th><th>פירוט התוכן</th>

@@ -3673,15 +3673,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         <colgroup><col style="width:9%"/><col style="width:16%"/><col style="width:9%"/><col style="width:14%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:9%"/><col style="width:10%"/></colgroup>
         <thead><tr>
           <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>עוזרי מדריך</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>
-        </tr></thead><tbody>${bodyRows.join('')}</tbody><tfoot><tr>
-          <td data-full="1" colspan="2">סה״כ (${items.length})</td>
-          <td data-full="1" colspan="2" class="foot-sub">נטו לאחר קיזוז השתתפות עצמית${totalCopay > 0 ? ` (-${fmtILS(totalCopay)})` : ''}</td>
-          <td data-label="עוזרי מדריך">—</td>
-          <td data-label="הכנת אוכל">${missingFood ? `<span class="tag tag-warn">${missingFood} חסרים</span>` : '<span class="tag tag-ok">מלא</span>'}</td>
-          <td data-label="שטיפת כלים">${missingDishes ? `<span class="tag tag-warn">${missingDishes} חסרים</span>` : '<span class="tag tag-ok">מלא</span>'}</td>
-          <td data-label="סה״כ הוצאה" data-full="1" style="white-space:nowrap" class="num"><div class="foot-stack"><span class="foot-sub">מוקצה: ${fmtILS(sumAllocTotal)}</span><span class="foot-main">בפועל: ${fmtILS(sumActTotal)}</span></div></td>
-          <td>—</td>
-        </tr></tfoot></table></div>`;
+        </tr></thead><tbody>${bodyRows.join('')}</tbody></table></div>`;
     }
 
     function buildTimelineHtml(items, next) {

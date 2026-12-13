@@ -3788,6 +3788,13 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     window.jumpCalToday = () => { const i = MONTHS_META.findIndex(m => m.num === (new Date().getMonth() + 1)); state.calMonthIdx = i !== -1 ? i : 3; state.calSelectedDay = null; renderAll(); };
     window.selectCalDay = (m, d) => { state.calSelectedDay = { month: m, day: d }; renderAll(); };
     window.scrollToNextEvent = () => {
+      if (state.tab === 'budget') {
+        if (state.budgetMonth !== 'all' && !document.getElementById('nextEventRow')) {
+          state.budgetMonth = 'all'; renderAll();
+        }
+        setTimeout(() => document.getElementById('nextEventRow')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+        return;
+      }
       if (state.scopeFilter === 'past' || state.monthFilter !== 'all' || (state.search && !document.getElementById('nextEventRow'))) {
         state.scopeFilter = 'all'; state.monthFilter = 'all'; state.search = ''; renderAll();
       }
@@ -4777,6 +4784,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
     /* ==================== 5. BUDGET TAB ==================== */
     function renderBudget(evs) {
+      const nextEv = findNext(evs);
       const allRows = evs.filter(e => e.event && !e.event.includes('פגרה')).map(e => ({ e, m: getBudgetMetrics(e) }));
       const filtered = allRows.filter(({ e }) => state.budgetMonth === 'all' || e.month === state.budgetMonth);
 
@@ -4931,6 +4939,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             m.special > 0 ? `מיוחד ${fmtILS(m.special)}` : '',
             m.copay > 0 ? `הכנסה -${fmtILS(m.copay)}` : ''
           ].filter(Boolean).join(' · ');
+          const isNext = nextEv && nextEv.row === e.row;
           const canEd = canEditEvent(e);
           const hasAct = m.hasActual;
           const hasSpVal = m.special > 0;
@@ -4938,9 +4947,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const hasCop = m.copay > 0;
           const hasAnyEntered = hasAct || hasSpVal || hasSpNote || hasCop;
           const actLabel = hasAct ? (m.actOngoingNum > 0 ? fmtILS(m.actOngoingNum) : '—') : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—');
-          rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
+          rows.push(`<tr ${isNext ? 'id="nextEventRow"' : ''} class="${isNext ? 'next-highlight' : evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
             ${dateCellHtml}
-            <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
+            <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${isNext ? ' <span class="tag tag-next">הקרוב</span>' : ''}${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
             <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
                 ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasAct && m.actOngoingNum > 0 ? 'money-act' : ''}" style="${!(hasAct && m.actOngoingNum > 0) ? (hasAct ? 'color:var(--ink-faint)' : 'color:var(--ink-muted)') : ''}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${actLabel}</button>` : ''}
@@ -5001,7 +5010,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <td data-label="השתתפות עצמית" class="num"><span class="money-in">${sumTotalCopay > 0 ? '-' + fmtILS(sumTotalCopay) : '0 ₪'}</span></td>
             <td data-label="סה״כ נטו" data-full="1" class="num"><div class="foot-stack"><span class="foot-sub">מוקצה נטו: ${fmtILS(sumAllocTotal)}</span><span class="foot-main">בפועל נטו: ${fmtILS(sumActTotal)}</span></div></td>
           </tr>
-        </tfoot></table></div>`;
+        </tfoot></table></div>${nextEv ? `<button id="floatingNextBtn" class="floating-next-btn" type="button" onclick="scrollToNextEvent()" title="קפיצה ישירה למפגש הקרוב (${esc(nextEv.event)})">↓ למפגש הקרוב</button>` : ''}`;
 
       $('#bMonth')?.addEventListener('change', e => { state.budgetMonth = e.target.value; renderAll(); });
       $('#defOnInput')?.addEventListener('change', e => {
@@ -5023,6 +5032,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           bWrap.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < 65);
         }, { rootMargin: '-65px 0px 0px 0px', threshold: 0 });
         window._budgetStickyObs.observe(bSent);
+      }
+      if (window._nextBtnObs) {
+        window._nextBtnObs.disconnect();
+        window._nextBtnObs = null;
+      }
+      const bNextRow = $('#nextEventRow'), bNextBtn = $('#floatingNextBtn');
+      if (bNextRow && bNextBtn && 'IntersectionObserver' in window) {
+        window._nextBtnObs = new IntersectionObserver(([entry]) => {
+          bNextBtn.classList.toggle('is-hidden', entry.isIntersecting);
+        }, { rootMargin: '-70px 0px -70px 0px', threshold: 0.1 });
+        window._nextBtnObs.observe(bNextRow);
       }
     }
     window.revealSaveBtn = id => {

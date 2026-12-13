@@ -4786,15 +4786,16 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const hasSpNote = Boolean(e.classification);
           const hasCop = m.copay > 0;
           const hasAnyEntered = hasAct || hasSpVal || hasSpNote || hasCop;
+          const actLabel = hasAct ? (m.actOngoingNum > 0 ? fmtILS(m.actOngoingNum) : '—') : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—');
           rows.push(`<tr class="${evCls} ${parRowCls} ${grpCls} ${bOpen ? 'mob-expanded' : ''}" onclick="handleRowTap(this,${e.row},'${bKey}')">
             ${dateCellHtml}
             <td data-label="אירוע" class="mob-budget-ev">${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<strong class="ev-name">${esc(e.event)}</strong>${pm.isGrouped && !pm.isFirstInGroup ? '<span class="par-tag">במקביל</span>' : ''}</td>
             <td data-label="הוצאה שוטפת (בפועל / משוער)" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `
-                ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasAct ? 'money-act' : ''}" style="${!hasAct ? 'color:var(--ink-muted)' : ''}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${hasAct ? fmtILS(m.actOngoingNum) : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—')}</button>` : ''}
+                ${hasAnyEntered ? `<button type="button" class="budget-val-btn num ${hasAct && m.actOngoingNum > 0 ? 'money-act' : ''}" style="${!(hasAct && m.actOngoingNum > 0) ? (hasAct ? 'color:var(--ink-faint)' : 'color:var(--ink-muted)') : ''}" title="לחצו לעריכה" onclick="startInlineEdit(this,'row_save_${e.row}')">${actLabel}</button>` : ''}
                 <div class="inline-money" ${hasAnyEntered ? 'style="display:none"' : ''}>
                   <input id="${inpId}" type="number" step="0.01" min="0" value="${hasAct ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}" oninput="revealSaveBtn('row_save_${e.row}')" onkeydown="if(event.key==='Enter'){saveInlineBudgetRow(${e.row})}" />
-                </div>` : `<span class="num" style="color:var(--ink-muted)">${hasAct ? fmtILS(m.actOngoingNum) : (m.estOngoing ? fmtILS(m.estOngoing) + ' משוער' : '—')}</span>`}
+                </div>` : `<span class="num" style="color:${hasAct && m.actOngoingNum === 0 ? 'var(--ink-faint)' : 'var(--ink-muted)'}">${actLabel}</span>`}
             </td>
             <td data-label="הוצאה מיוחדת" data-full="1" class="mob-sec" onclick="event.stopPropagation()">
               ${canEd ? `

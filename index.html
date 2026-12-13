@@ -1390,7 +1390,8 @@
         padding: 0 18px 0;
       }
       html[data-theme="dark"] .drawer-box { background: #16181F; }
-      .drawer-box .modal-head { margin: 0 -18px 14px; padding: 16px 18px 12px; background: transparent; }
+      .drawer-box .modal-head { margin: 0 -18px 14px; padding: 16px 18px 12px; background: #FAF7F0; }
+      html[data-theme="dark"] .drawer-box .modal-head { background: #16181F; }
 
       /* Transform all multi-column tables into Riseup-inspired compact, readable stacked cards */
       .month-split-wrap, .roster-split-wrap, .table-scroll, .budget-table-wrap, .schedule-table-wrap {
@@ -1823,8 +1824,19 @@
       border-radius: var(--radius-lg);
       padding: 0 22px 0; box-shadow: var(--shadow-md);
     }
+    .drawer-box > * { flex-shrink: 0; }
     .drawer-box > form.form-grid {
-      display: flex; flex-direction: column; gap: 12px; flex: 1;
+      display: flex; flex-direction: column; gap: 12px; flex: 1 0 auto;
+    }
+    .drawer-sec-head {
+      display: flex; align-items: center; gap: 8px;
+      margin: 4px 0 0; padding-top: 12px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.8rem; font-weight: 800;
+      color: var(--ink-muted); letter-spacing: -0.01em;
+    }
+    .drawer-sec-head.is-first {
+      margin-top: 0; padding-top: 0; border-top: none;
     }
     .modal-head {
       position: sticky; top: 0; z-index: 12; flex-shrink: 0;
@@ -5671,13 +5683,17 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         </div>` : ''}
         <form id="editRowForm" class="form-grid">
           ${!helperOnly ? `
+            <div class="drawer-sec-head is-first">תוכן ופרטי האירוע</div>
             <div class="field"><label>תאריך (dd/mm/yyyy)</label><div id="drawerDatePicker"></div></div>
             <div class="form-grid two"><div class="field"><label>אירוע</label><input name="event" value="${esc(ev.event)}"/></div><div class="field"><label>דובר/ת</label><input name="speaker" value="${esc(ev.speaker)}"/></div></div>
             <div class="field"><label>תוכן</label><div id="drawerContentPicker"></div></div>
-          ` : ''}
+            <div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>
+            <div class="drawer-sec-head">שיבוצים</div>
+          ` : `<div class="drawer-sec-head is-first">שיבוצים</div>`}
           <div class="field"><label>עוזרי מדריך (בחירה מרשימת הנוער)</label><div id="drawerHelpersPicker"></div></div>
           <div class="field"><label>הכנת אוכל (בחירה מרשימת הנוער)</label><div id="drawerFoodPicker"></div></div>
           <div class="field"><label>שטיפת כלים (בחירה מרשימת הנוער)</label><div id="drawerDishesPicker"></div></div>
+          <div class="drawer-sec-head">תקציב</div>
           <div class="form-grid two">
             <div class="field"><label>הוצאה שוטפת בפועל (₪)</label><input name="actOngoing" type="number" inputmode="decimal" step="0.01" min="0" value="${m.hasActual ? m.actOngoingNum : ''}" placeholder="${m.estOngoing ? m.estOngoing + ' משוער' : '0'}"/></div>
             <div class="field"><label>הוצאה מיוחדת (₪)</label><input name="special" type="number" inputmode="decimal" step="0.01" min="0" value="${m.special > 0 ? m.special : ''}" placeholder="0"/></div>
@@ -5686,7 +5702,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="field"><label>השתתפות עצמית - הכנסה (₪)</label><input name="copay" type="number" inputmode="decimal" step="0.01" min="0" value="${m.copay > 0 ? m.copay : ''}" placeholder="0"/></div>
             <div class="field"><label>פירוט הוצאה מיוחדת / סיווג</label><input name="classification" value="${esc(ev.classification)}"/></div>
           </div>
-          ${!helperOnly ? `<div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>` : ''}
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">שמור וסנכרן בכל הלשוניות</button>
             ${!helperOnly ? `<button class="btn btn-outline" type="button" id="delEventBtn" style="color:var(--danger);height:40px">מחק אירוע</button>` : ''}
@@ -5877,13 +5892,16 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       openModal(`<div class="modal-head"><h2>${parallelTo ? 'אירוע במקביל' : `אירוע חדש (${esc(state.year)})`}</h2><button class="close-btn" onclick="closeModal()">✕</button></div>
         ${parallelTo ? `<div class="par-sibling-bar"><span>במקביל ל:</span><strong>${esc(parallelTo)}</strong><span class="tag tag-teal num">${esc(formatPartsDDMMYYYY(initDate))}</span></div>` : ''}
         <form id="af" class="form-grid">
+          <div class="drawer-sec-head is-first">תוכן ופרטי האירוע</div>
           <div class="field"><label>תאריך (dd/mm/yyyy) *</label><div id="addDatePicker"></div></div>
           <div class="form-grid two"><div class="field"><label>שם אירוע *</label><input name="event" required placeholder="${parallelTo ? 'למשל: מפגש בנות / מפגש בנים' : 'מפגש נוער'}"/></div><div class="field"><label>דובר/ת</label><input name="speaker"/></div></div>
           <div class="field"><label>תוכן</label><div id="addContentPicker"></div></div>
+          <div class="field"><label>הערות / יום הולדת</label><input name="notes" placeholder="אופציונלי"/></div>
+          <div class="drawer-sec-head">שיבוצים</div>
           <div class="field"><label>הכנת אוכל (מרשימת הנוער)</label><div id="addFoodPicker"></div></div>
           <div class="field"><label>שטיפת כלים (מרשימת הנוער)</label><div id="addDishesPicker"></div></div>
+          <div class="drawer-sec-head">תקציב</div>
           <div class="form-grid two"><div class="field"><label>הוצאה שוטפת (₪)</label><input name="ongoingRaw" type="number" inputmode="decimal" step="0.01" min="0" placeholder="400"/></div><div class="field"><label>הוצאה מיוחדת (₪)</label><input name="otherRaw" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"/></div></div>
-          <div class="field"><label>הערות / יום הולדת</label><input name="notes" placeholder="אופציונלי"/></div>
           <div class="sheet-sticky-foot">
             <button class="btn btn-primary" type="submit" style="flex:1;height:40px">${parallelTo ? 'הוסף אירוע במקביל' : 'הוסף ללו״ז'}</button>
           </div>

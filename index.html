@@ -3154,8 +3154,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       // Birthday field sync when notes change
       if (patch.notes !== undefined) {
-        const n = dataPatch.notes;
-        dataPatch.birthday = (n.includes('יום הולדת') || n.includes('לחגוג')) ? n : '';
+        dataPatch.birthday = extractBirthdayLabel(dataPatch.notes);
       }
 
       // Ongoing actual expense sync
@@ -3725,8 +3724,10 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             ${(() => {
               const np = parseNotesField(e.notes);
               const absTag = np.absent.length ? `<span class="tag tag-warn">${esc(formatAbsentCounselorsText(np.absent))}</span>` : '';
-              const bdayTag = e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : '';
-              const extraTxt = !e.birthday && np.extra ? `<span>${esc(np.extra)}</span>` : '';
+              const bdayText = extractBirthdayLabel(e.birthday || e.notes);
+              const bdayTag = bdayText ? `<span class="tag tag-ok">${esc(bdayText)}</span>` : '';
+              const otherExtra = np.extra.split('|').map(s => s.trim()).filter(s => s && s !== bdayText).join(' | ');
+              const extraTxt = otherExtra ? `<span>${esc(otherExtra)}</span>` : '';
               const parts = [absTag, bdayTag, extraTxt].filter(Boolean);
               return parts.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${parts.join('')}</div>` : '—';
             })()}
@@ -3765,6 +3766,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const m = getBudgetMetrics(e);
         const foodList = parsePeopleList(e.food);
         const dishesList = parsePeopleList(e.dishes);
+        const bdayLabel = extractBirthdayLabel(e.birthday || e.notes);
         return `
           <div ${isNext ? 'id="nextEventRow"' : ''} class="tl-row ${e.isPast ? 'past' : ''} ${isNext ? 'is-next' : ''} ${evCls}" onclick="openDetailDrawer(${e.row})">
             <div class="tl-left">
@@ -3774,7 +3776,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   ${isParallelSub ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<span class="ev-name">${esc(e.event)}</span>
                   ${isNext ? '<span class="tag tag-next">הקרוב</span>' : ''}
                   ${isParallelSub ? '<span class="par-tag">במקביל</span>' : ''}
-                  ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : ''}
+                  ${bdayLabel ? `<span class="tag tag-ok">${esc(bdayLabel)}</span>` : ''}
                 </div>
                 <div class="tl-meta">
                   ${[e.speaker ? 'דובר: ' + e.speaker : '', e.content, foodList.length ? 'אוכל: ' + foodList.join(' · ') : '', dishesList.length ? 'כלים: ' + dishesList.join(' · ') : ''].filter(Boolean).join('  |  ') || 'לחצו לעריכה'}
@@ -5567,6 +5569,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       return [absentStr, extraStr].filter(Boolean).join(' | ');
     }
 
+    function extractBirthdayLabel(raw) {
+      const segs = String(raw || '').split('|').map(s => s.trim()).filter(Boolean);
+      const match = segs.find(s => s.includes('יום הולדת') || s.includes('לחגוג'));
+      return match || '';
+    }
+
     function mountAbsentCounselorsPicker(container, initialList = [], opts = {}) {
       const baseOpts = getCounselorOptions();
       let selected = [...(initialList || [])];
@@ -6266,7 +6274,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           closeModal(); await loadData(state.year);
         } else {
           const isoDate = pickedDate.iso;
-          const bday = (fd.notes && (fd.notes.includes('יום הולדת') || fd.notes.includes('לחגוג'))) ? fd.notes : '';
+          const bday = extractBirthdayLabel(fd.notes);
           const newEv = { row: Date.now(), ...fd, helpers: '', isoDate, birthday: bday, ongoingNum: parseMoney(fd.ongoingRaw), otherNum: parseMoney(fd.otherRaw), classification: '' };
           state.addedEvents[state.year] = [...(state.addedEvents[state.year] || []), newEv];
           storeSet('ny_added_events_v1', JSON.stringify(state.addedEvents));

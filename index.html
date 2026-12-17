@@ -131,9 +131,12 @@
     html, body {
       margin: 0; padding: 0;
       background: var(--bg); color: var(--ink);
-      font-family: var(--font); font-size: 14.5px; line-height: 1.48;
+      font-family: var(--font); font-size: 15.5px; line-height: 1.48;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+    @media (min-width: 768px) {
+      html, body { font-size: 17.5px; }
     }
     body { padding-top: 64px; }
     button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
@@ -3719,7 +3722,14 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           </td>
           <td data-label="סה״כ הוצאה" class="num mob-sec mob-sec-cost">${budgetCellHtml}</td>
           <td data-label="הערות" data-full="1" class="mob-sec mob-sec-notes" style="color:var(--ink-muted);font-size:.78rem">
-            ${e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : esc(e.notes || '—')}
+            ${(() => {
+              const np = parseNotesField(e.notes);
+              const absTag = np.absent.length ? `<span class="tag tag-warn">${esc(formatAbsentCounselorsText(np.absent))}</span>` : '';
+              const bdayTag = e.birthday ? `<span class="tag tag-ok">${esc(e.birthday.split('|')[0].trim())}</span>` : '';
+              const extraTxt = !e.birthday && np.extra ? `<span>${esc(np.extra)}</span>` : '';
+              const parts = [absTag, bdayTag, extraTxt].filter(Boolean);
+              return parts.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${parts.join('')}</div>` : '—';
+            })()}
           </td>
           <td class="mob-sec mob-edit-cell" data-full="1" onclick="event.stopPropagation()">
             ${canEd
@@ -5485,6 +5495,155 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       };
     }
 
+    const DEFAULT_COUNSELORS = ['חנוך', 'אמיל', 'מיכאל', 'נעמי'];
+
+    function getCounselorOptions() {
+      const seen = new Set(DEFAULT_COUNSELORS);
+      const list = [...DEFAULT_COUNSELORS];
+      (state.events || []).forEach(ev => {
+        const sp = String(ev.speaker || '').trim();
+        if (!sp || sp.includes('+') || sp.includes('/') || sp.includes(',')) return;
+        if (sp.split(/\s+/).length <= 2 && !seen.has(sp)) {
+          seen.add(sp);
+          list.push(sp);
+        }
+      });
+      return list;
+    }
+
+    function extractAbsentNamesFromPhrase(phrase) {
+      const clean = String(phrase || '').trim();
+      const m = clean.match(/^(.+?)\s+(?:לא\s+(?:יהיה|תהיה|יהיו|מגיע|מגיעה|מגיעים))$/);
+      if (!m) return null;
+      const rawNames = m[1].trim();
+      if (!rawNames || rawNames.length > 60) return null;
+      const parts = rawNames
+        .split(/\s*[,+]\s*|\s+ו(?=\S)/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      return parts.length ? parts : null;
+    }
+
+    function parseNotesField(rawNotes) {
+      const raw = String(rawNotes || '').trim();
+      if (!raw) return { absent: [], extra: '' };
+      const absent = [];
+      const seen = new Set();
+      const addAbsent = name => {
+        const clean = String(name || '').trim();
+        if (clean && !seen.has(clean)) { seen.add(clean); absent.push(clean); }
+      };
+      const extraParts = [];
+      raw.split('|').map(s => s.trim()).filter(Boolean).forEach(seg => {
+        const direct = extractAbsentNamesFromPhrase(seg);
+        if (direct) { direct.forEach(addAbsent); return; }
+        const remaining = seg.replace(/\(([^()]+)\)/g, (full, inner) => {
+          const innerNames = extractAbsentNamesFromPhrase(inner);
+          if (innerNames) {
+            innerNames.forEach(addAbsent);
+            return '';
+          }
+          return full;
+        }).replace(/\s{2,}/g, ' ').trim();
+        if (remaining) extraParts.push(remaining);
+      });
+      return { absent, extra: extraParts.join(' | ') };
+    }
+
+    function formatAbsentCounselorsText(absentList) {
+      const names = (absentList || []).map(s => String(s || '').trim()).filter(Boolean);
+      if (!names.length) return '';
+      if (names.length === 1) {
+        const n = names[0];
+        return `${n} ${n === 'נעמי' ? 'לא תהיה' : 'לא יהיה'}`;
+      }
+      if (names.length === 2) return `${names[0]} ו${names[1]} לא יהיו`;
+      return `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]} לא יהיו`;
+    }
+
+    function composeNotesField(absentList, extraNotes) {
+      const absentStr = formatAbsentCounselorsText(absentList);
+      const extraStr = String(extraNotes || '').trim();
+      return [absentStr, extraStr].filter(Boolean).join(' | ');
+    }
+
+    function mountAbsentCounselorsPicker(container, initialList = [], opts = {}) {
+      const baseOpts = getCounselorOptions();
+      let selected = [...(initialList || [])];
+      let isExpanded = Boolean(opts.expanded);
+      let customName = '';
+
+      const render = () => {
+        const allOpts = [...baseOpts];
+        selected.forEach(n => { if (!allOpts.includes(n)) allOpts.push(n); });
+        container.innerHTML = `
+          <div class="picker-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <div class="picker-selected" style="flex:1">
+                ${selected.length
+                  ? selected.map(name => `<span class="picker-chip" style="background:var(--warn-soft);color:var(--warn)">${esc(name)} ${name === 'נעמי' ? 'לא תהיה' : 'לא יהיה'}<button type="button" data-rm-abs="${esc(name)}" title="הסר">✕</button></span>`).join('')
+                  : `<span class="picker-placeholder">כל המדריכים מגיעים (לא סומנה היעדרות)</span>`}
+              </div>
+              <button type="button" class="btn btn-outline btn-xs" data-toggle-abs>${isExpanded ? 'סגור רשימה ▴' : 'סמן מדריך שלא יהיה ▾'}</button>
+            </div>
+            ${isExpanded ? `
+              <div class="picker-panel">
+                <div class="picker-grid">
+                  ${allOpts.map(name => {
+                    const isSel = selected.includes(name);
+                    return `<button type="button" class="picker-opt ${isSel ? 'selected' : ''}" data-abs-opt="${esc(name)}">
+                      <span>${isSel ? '✓ ' : ''}${esc(name)}</span><small>${isSel ? 'לא יהיה' : 'מגיע'}</small>
+                    </button>`;
+                  }).join('')}
+                </div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <input type="text" class="picker-search" data-abs-custom value="${esc(customName)}" placeholder="הוסף שם מדריך אחר..." style="flex:1" />
+                  <button type="button" class="btn btn-outline btn-xs" data-abs-add style="height:32px">+ הוסף</button>
+                </div>
+              </div>` : ''}
+          </div>`;
+
+        container.querySelectorAll('[data-rm-abs]').forEach(btn => btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-rm-abs');
+          selected = selected.filter(x => x !== val);
+          render();
+        }));
+        container.querySelector('[data-toggle-abs]')?.addEventListener('click', () => {
+          isExpanded = !isExpanded;
+          render();
+        });
+        container.querySelectorAll('[data-abs-opt]').forEach(btn => btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-abs-opt');
+          if (selected.includes(val)) selected = selected.filter(x => x !== val);
+          else selected.push(val);
+          render();
+        }));
+        const cInp = container.querySelector('[data-abs-custom]');
+        if (cInp) {
+          cInp.addEventListener('input', e => { customName = e.target.value; });
+          cInp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              container.querySelector('[data-abs-add]')?.click();
+            }
+          });
+        }
+        container.querySelector('[data-abs-add]')?.addEventListener('click', () => {
+          const clean = String(customName || '').trim();
+          if (!clean) return;
+          if (!selected.includes(clean)) selected.push(clean);
+          customName = '';
+          render();
+        });
+      };
+
+      render();
+      return {
+        getValue: () => [...selected],
+        setSelected: list => { selected = [...(list || [])]; render(); }
+      };
+    }
+
     const CAL_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
 
     function formatPartsDDMMYYYY(parts) {
@@ -5826,6 +5985,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const m = getBudgetMetrics(ev);
       const initParts = getEventDateParts(ev);
       const siblings = getParallelSiblings(ev);
+      const notesParsed = parseNotesField(ev.notes);
       $('#drawerContent').innerHTML = `
         <div class="modal-head">
           <h2>${esc(ev.event || 'עריכת אירוע')}</h2>
@@ -5857,7 +6017,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="field"><label>תאריך (dd/mm/yyyy)</label><div id="drawerDatePicker"></div></div>
             <div class="form-grid two"><div class="field"><label>אירוע</label><input name="event" value="${esc(ev.event)}"/></div><div class="field"><label>דובר/ת</label><input name="speaker" value="${esc(ev.speaker)}"/></div></div>
             <div class="field"><label>תוכן</label><div id="drawerContentPicker"></div></div>
-            <div class="field"><label>הערות / יום הולדת</label><textarea name="notes" rows="2">${esc(ev.notes)}</textarea></div>
+            <div class="field"><label>מדריך שלא יהיה (בהערות)</label><div id="drawerAbsentPicker"></div></div>
+            <div class="field"><label>הערות נוספות / יום הולדת</label><textarea name="notesExtra" rows="2" placeholder="יום הולדת, דגשים נוספים...">${esc(notesParsed.extra)}</textarea></div>
             <div class="drawer-sec-head">שיבוצים</div>
           ` : `<div class="drawer-sec-head is-first">שיבוצים</div>`}
           <div class="field"><label>עוזרי מדריך (בחירה מרשימת הנוער)</label><div id="drawerHelpersPicker"></div></div>
@@ -5885,6 +6046,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         defaultViewMonth: 9
       }) : null;
       const contentPicker = !helperOnly ? mountContentPicker($('#drawerContentPicker'), ev.content, ev.event) : null;
+      const absentPicker = !helperOnly ? mountAbsentCounselorsPicker($('#drawerAbsentPicker'), notesParsed.absent) : null;
       const foodPicker = mountClosedDutyPicker($('#drawerFoodPicker'), parseDutySelection(ev.food));
       const dishesPicker = mountClosedDutyPicker($('#drawerDishesPicker'), parseDutySelection(ev.dishes));
       const helpersPicker = mountClosedDutyPicker($('#drawerHelpersPicker'), parseDutySelection(ev.helpers), { helpersOnly: true });
@@ -5924,7 +6086,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           special: spRaw === '' ? 0 : parseMoney(spRaw),
           copay: cpRaw === '' ? 0 : parseMoney(cpRaw),
           classification: fd.classification,
-          notes: fd.notes
+          notes: composeNotesField(absentPicker.getValue(), fd.notesExtra)
         }, { toastMsg: 'השינויים נשמרו וסונכרנו בכל הלשוניות' });
       });
 
@@ -6066,7 +6228,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           <div class="field"><label>תאריך (dd/mm/yyyy) *</label><div id="addDatePicker"></div></div>
           <div class="form-grid two"><div class="field"><label>שם אירוע *</label><input name="event" required placeholder="${parallelTo ? 'למשל: מפגש בנות / מפגש בנים' : 'מפגש נוער'}"/></div><div class="field"><label>דובר/ת</label><input name="speaker"/></div></div>
           <div class="field"><label>תוכן</label><div id="addContentPicker"></div></div>
-          <div class="field"><label>הערות / יום הולדת</label><input name="notes" placeholder="אופציונלי"/></div>
+          <div class="field"><label>מדריך שלא יהיה (בהערות)</label><div id="addAbsentPicker"></div></div>
+          <div class="field"><label>הערות נוספות / יום הולדת</label><input name="notesExtra" placeholder="אופציונלי"/></div>
           <div class="drawer-sec-head">שיבוצים</div>
           <div class="field"><label>הכנת אוכל (מרשימת הנוער)</label><div id="addFoodPicker"></div></div>
           <div class="field"><label>שטיפת כלים (מרשימת הנוער)</label><div id="addDishesPicker"></div></div>
@@ -6082,6 +6245,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         defaultViewMonth: initDate.month || (now.getMonth() + 1)
       });
       const addContent = mountContentPicker($('#addContentPicker'), '');
+      const addAbsent = mountAbsentCounselorsPicker($('#addAbsentPicker'), []);
       const addFood = mountClosedDutyPicker($('#addFoodPicker'), []);
       const addDishes = mountClosedDutyPicker($('#addDishesPicker'), []);
       $('#af').addEventListener('submit', async e => {
@@ -6094,6 +6258,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         fd.content = addContent.getValue();
         fd.food = addFood.getValue();
         fd.dishes = addDishes.getValue();
+        fd.notes = composeNotesField(addAbsent.getValue(), fd.notesExtra);
+        delete fd.notesExtra;
         if (state.isLive && state.apiUrl) {
           const res = await apiPost({ action: 'addRow', token: state.token, year: state.year, data: fd });
           toast(res.ok ? 'האירוע נוסף לגיליון' : ('שגיאה: ' + res.error));

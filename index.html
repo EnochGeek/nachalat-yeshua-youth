@@ -5189,14 +5189,14 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           const gCls = gradeColorClass(b.grade);
           const ro = isHelperMode();
           const rowClick = ro ? '' : (b.personId ? `openPersonDrawer('${b.personId}')` : (b.eventRow ? `openDetailDrawer(${b.eventRow})` : ''));
-          return `<tr class="${isNext ? 'next-highlight' : (isPast ? 'past-row' : '')} ${gCls}" ${rowClick ? `onclick="${rowClick}"` : 'style="cursor:default"'}>
+          return `<tr class="${isNext ? 'next-highlight' : ''} ${gCls}" ${rowClick ? `onclick="${rowClick}"` : 'style="cursor:default"'}>
             <td data-label="#" class="num" style="color:var(--ink-faint);font-weight:700">${i + 1}</td>
             <td data-label="תאריך" class="num" style="white-space:nowrap"><span style="white-space:nowrap"><strong>${b.day}</strong> <span style="color:var(--ink-muted)">ב${esc(b.month)}</span></span></td>
             <td data-label="שם"><strong class="youth-name">${esc(b.name)}</strong></td>
             <td data-label="כיתה">${b.grade ? `<span class="grade-pill ${gCls}">${esc(b.grade)}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
             <td data-label="מפגש / הערה" data-full="1" style="color:var(--ink-muted)">${[b.eventName, b.note].filter(Boolean).map(esc).join(' · ') || '—'}</td>
             <td data-label="סטטוס" style="white-space:nowrap">
-              ${isNext ? `<span class="tag tag-next">הקרוב · ${esc(daysUntil(b.isoDate))}</span>` : (isPast ? '<span class="tag tag-muted">עבר</span>' : `<span class="tag tag-teal">${esc(daysUntil(b.isoDate))}</span>`)}
+              ${isNext ? `<span class="tag tag-next">הקרוב · ${esc(daysUntil(b.isoDate))}</span>` : `<span class="tag ${isPast ? 'tag-muted' : 'tag-teal'}">${esc(daysUntil(b.isoDate) || `${b.day}/${b.monthNum}`)}</span>`}
               ${!ro && b.source === 'custom' ? `<button class="btn btn-ghost btn-xs" type="button" style="color:var(--danger)" title="מחק" onclick="event.stopPropagation();deleteCustomBirthday('${b.id}')">✕</button>` : ''}
             </td>
           </tr>`;

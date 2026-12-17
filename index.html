@@ -765,6 +765,17 @@
     .tag-warn { background: var(--warn-soft); color: var(--warn); }
     .tag-danger { background: var(--danger-soft); color: var(--danger); }
     .tag-muted { background: var(--surface-subtle); color: var(--ink-faint); }
+    .tag-bday {
+      background: linear-gradient(135deg, rgba(255, 55, 95, 0.14), rgba(191, 90, 242, 0.14));
+      color: #C2185B;
+      border: 1px solid rgba(255, 55, 95, 0.30);
+      font-weight: 700;
+    }
+    html[data-theme="dark"] .tag-bday {
+      background: linear-gradient(135deg, rgba(255, 55, 95, 0.22), rgba(191, 90, 242, 0.22));
+      color: #FF829B;
+      border-color: rgba(255, 130, 155, 0.35);
+    }
     .tag-next {
       background: var(--accent); color: #FFFFFF; font-weight: 700;
       padding: 2px 9px; gap: 5px;
@@ -3659,6 +3670,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const missingDishes = items.filter(e => !e.isPast && !parsePeopleList(e.dishes).length).length;
 
       const parMeta = computeParallelMeta(items);
+      const autoBdaysMap = computeAutoBirthdaysByRow(state.events);
       const bodyRows = [];
       enriched.forEach(({ e, m }, idx) => {
         const isNext = next && next.row === e.row;
@@ -3725,10 +3737,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
               const np = parseNotesField(e.notes);
               const absTag = np.absent.length ? `<span class="tag tag-warn">${esc(formatAbsentCounselorsText(np.absent))}</span>` : '';
               const bdayText = extractBirthdayLabel(e.birthday || e.notes);
-              const bdayTag = bdayText ? `<span class="tag tag-ok">${esc(bdayText)}</span>` : '';
+              const bdayTag = bdayText ? `<span class="tag tag-bday">🎂 ${esc(bdayText)}</span>` : '';
+              const autoList = autoBdaysMap.get(e.row) || [];
+              const autoTags = autoList.map(formatAutoBirthdayPillHtml).join('');
               const otherExtra = np.extra.split('|').map(s => s.trim()).filter(s => s && s !== bdayText).join(' | ');
               const extraTxt = otherExtra ? `<span>${esc(otherExtra)}</span>` : '';
-              const parts = [absTag, bdayTag, extraTxt].filter(Boolean);
+              const parts = [absTag, bdayTag, autoTags, extraTxt].filter(Boolean);
               return parts.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${parts.join('')}</div>` : '—';
             })()}
           </td>
@@ -3759,6 +3773,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     function buildTimelineHtml(items, next) {
       if (!items.length) return `<div class="empty"><strong>אין אירועים תואמים</strong></div>`;
       const grouped = MONTHS_ORDER.map(m => ({ month: m, list: items.filter(e => e.month === m) })).filter(g => g.list.length);
+      const autoBdaysMap = computeAutoBirthdaysByRow(state.events);
 
       const renderTlRow = (e, monthShort, hideDate, isParallelSub) => {
         const isNext = next && next.row === e.row;
@@ -3767,6 +3782,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const foodList = parsePeopleList(e.food);
         const dishesList = parsePeopleList(e.dishes);
         const bdayLabel = extractBirthdayLabel(e.birthday || e.notes);
+        const autoList = autoBdaysMap.get(e.row) || [];
         return `
           <div ${isNext ? 'id="nextEventRow"' : ''} class="tl-row ${e.isPast ? 'past' : ''} ${isNext ? 'is-next' : ''} ${evCls}" onclick="openDetailDrawer(${e.row})">
             <div class="tl-left">
@@ -3776,7 +3792,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   ${isParallelSub ? '<span class="par-branch" aria-hidden="true"></span>' : ''}<span class="ev-name">${esc(e.event)}</span>
                   ${isNext ? '<span class="tag tag-next">הקרוב</span>' : ''}
                   ${isParallelSub ? '<span class="par-tag">במקביל</span>' : ''}
-                  ${bdayLabel ? `<span class="tag tag-ok">${esc(bdayLabel)}</span>` : ''}
+                  ${bdayLabel ? `<span class="tag tag-bday">🎂 ${esc(bdayLabel)}</span>` : ''}
+                  ${autoList.map(formatAutoBirthdayPillHtml).join('')}
                 </div>
                 <div class="tl-meta">
                   ${[e.speaker ? 'דובר: ' + e.speaker : '', e.content, foodList.length ? 'אוכל: ' + foodList.join(' · ') : '', dishesList.length ? 'כלים: ' + dishesList.join(' · ') : ''].filter(Boolean).join('  |  ') || 'לחצו לעריכה'}
@@ -3944,8 +3961,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="cal-weeks">${weeksHtml}</div>
           </div>
           <aside class="cal-side">
-            ${selEvents.length ? selEvents.map(ev => {
+            ${selEvents.length ? (() => {
+              const autoBdaysMap = computeAutoBirthdaysByRow(state.events);
+              return selEvents.map(ev => {
               const m = getBudgetMetrics(ev);
+              const autoList = autoBdaysMap.get(ev.row) || [];
               return `
                 <div style="margin-bottom:12px">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -3959,6 +3979,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                     <div><span style="color:var(--ink-muted)">אוכל:</span> ${renderDutyBullets(ev.food) || '<span style="color:var(--warn)">חסר</span>'}</div>
                     <div><span style="color:var(--ink-muted)">כלים:</span> ${renderDutyBullets(ev.dishes, 'gold') || '<span style="color:var(--warn)">חסר</span>'}</div>
                     ${ev.notes ? `<div><span style="color:var(--ink-muted)">הערות:</span> ${esc(ev.notes)}</div>` : ''}
+                    ${autoList.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">${autoList.map(formatAutoBirthdayPillHtml).join('')}</div>` : ''}
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button class="btn btn-primary btn-xs" type="button" onclick="openDetailDrawer(${ev.row})">עריכה</button>
@@ -3966,7 +3987,8 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                     <a class="btn btn-outline btn-xs" href="${buildWA(ev)}" target="_blank" rel="noopener">וואטסאפ</a>
                   </div>
                 </div>`;
-            }).join('<hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>') : `
+            }).join('<hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>');
+            })() : `
               <div style="text-align:center;padding:24px 8px;color:var(--ink-muted);font-size:.84rem">
                 <strong>${selDay ? `${selDay} ב${meta.name}` : meta.name}</strong>
                 <p style="margin:4px 0 0">בחודש זה יש ${monthEvs.length} אירועים. לחצו על יום מסומן לצפייה ועריכה.</p>
@@ -4284,6 +4306,141 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         return moA !== moB ? moA - moB : (a.day !== b.day ? a.day - b.day : a.name.localeCompare(b.name, 'he'));
       });
       return all;
+    }
+
+    function isBirthdayEligibleEvent(ev) {
+      const name = String(ev?.event || '').trim();
+      const content = String(ev?.content || '').trim();
+      if (!name && !content) return false;
+      const combined = `${name} ${content}`;
+      if (
+        combined.includes('נוער צעיר') ||
+        combined.includes('צוות') ||
+        combined.includes('הורים') ||
+        combined.includes('אפיקים') ||
+        combined.includes('פגרה') ||
+        combined.includes('מדריכי') ||
+        combined.includes('הזקנים')
+      ) return false;
+      const eligibleKeywords = [
+        'טיול קהילתי',
+        'מפגש פתיחת שנה',
+        'מפגש נוער',
+        'כנס נוער',
+        'כנס בנים',
+        'כנס בנות',
+        'מפגש בנים',
+        'מפגש בנות',
+        'טיול נוער',
+        'מפגש סיום שנה'
+      ];
+      return eligibleKeywords.some(k => name.includes(k) || content.includes(k));
+    }
+
+    function isJuniorExcludedFromEvent(ev) {
+      const combined = `${ev?.event || ''} ${ev?.content || ''} ${ev?.notes || ''}`;
+      return combined.includes('נוער בוגר') || /בלי\s+ז['״׳]?-ח['״׳]?/.test(combined);
+    }
+
+    function getAutoBirthdayPool() {
+      const baseYear = YEAR_START[state.year] || 2026;
+      const opts = getActiveRosterOptions();
+      const labelById = new Map(opts.map(o => [o.id, o.label]));
+      const byKey = new Map();
+
+      getProjectedRoster().filter(p => p.active !== false && p.birthMonth && p.birthDay).forEach(p => {
+        const mMeta = MONTHS_META.find(m => m.name === p.birthMonth);
+        if (!mMeta) return;
+        const d = Number(p.birthDay) || 1;
+        const bdayIso = `${baseYear + mMeta.yearOffset}-${String(mMeta.num).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const shortName = labelById.get(p.id) || (p.firstName || '').trim() || getPersonFullName(p);
+        byKey.set(`person:${p.id}`, {
+          key: `person:${p.id}`,
+          id: p.id,
+          firstName: (p.firstName || '').trim(),
+          shortName,
+          fullName: getPersonFullName(p),
+          grade: p.grade || '',
+          day: d,
+          monthNum: mMeta.num,
+          month: p.birthMonth,
+          bdayIso
+        });
+      });
+
+      (state.isLive && state.sheetBirthdays.length ? state.sheetBirthdays : state.customBirthdays).forEach(b => {
+        const mMeta = MONTHS_META.find(m => m.name === b.month);
+        if (!mMeta) return;
+        const d = Number(b.day) || 1;
+        const matched = findRosterMatchForBdayName(b.name);
+        const key = matched ? `person:${matched.id}` : `custom:${b.id}`;
+        if (!byKey.has(key)) {
+          const bdayIso = `${baseYear + mMeta.yearOffset}-${String(mMeta.num).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const cleanName = String(b.name || '').trim();
+          byKey.set(key, {
+            key,
+            id: matched ? matched.id : b.id,
+            firstName: cleanName.split(/\s+/)[0] || cleanName,
+            shortName: matched ? (labelById.get(matched.id) || cleanName) : cleanName,
+            fullName: matched ? getPersonFullName(matched) : cleanName,
+            grade: matched ? (matched.grade || '') : '',
+            day: d,
+            monthNum: mMeta.num,
+            month: b.month,
+            bdayIso
+          });
+        }
+      });
+
+      return Array.from(byKey.values()).sort((a, b) => a.bdayIso.localeCompare(b.bdayIso));
+    }
+
+    function computeAutoBirthdaysByRow(events) {
+      const baseYear = YEAR_START[state.year] || 2026;
+      const schoolStartIso = `${baseYear}-09-01`;
+      const pool = getAutoBirthdayPool();
+      const byRow = new Map();
+      if (!pool.length || !Array.isArray(events) || !events.length) return byRow;
+
+      const eligible = events
+        .filter(ev => ev && ev.isoDate && isBirthdayEligibleEvent(ev))
+        .slice()
+        .sort((a, b) => a.isoDate !== b.isoDate ? a.isoDate.localeCompare(b.isoDate) : (a.row - b.row));
+
+      const prevDateByPerson = new Map();
+      const assignedDateForAll = new Set();
+
+      eligible.forEach(ev => {
+        const jrExcluded = isJuniorExcludedFromEvent(ev);
+        // Avoid duplicating auto-birthdays across parallel events on the same date
+        if (assignedDateForAll.has(ev.isoDate)) return;
+        assignedDateForAll.add(ev.isoDate);
+
+        const manualText = `${ev.notes || ''} ${ev.birthday || ''}`;
+        const list = [];
+
+        pool.forEach(b => {
+          if (jrExcluded && (b.grade === "ז'" || b.grade === "ח'")) return;
+          const prevIso = prevDateByPerson.get(b.key) || null;
+          const inWindow = prevIso
+            ? (b.bdayIso > prevIso && b.bdayIso <= ev.isoDate)
+            : (b.bdayIso >= schoolStartIso && b.bdayIso <= ev.isoDate);
+          if (inWindow) {
+            const alreadyManual = (b.shortName && manualText.includes(b.shortName)) ||
+              (b.firstName && b.firstName.length >= 2 && manualText.includes(b.firstName));
+            if (!alreadyManual) list.push(b);
+          }
+          prevDateByPerson.set(b.key, ev.isoDate);
+        });
+
+        if (list.length) byRow.set(ev.row, list);
+      });
+
+      return byRow;
+    }
+
+    function formatAutoBirthdayPillHtml(b) {
+      return `<span class="tag tag-bday" title="תזכורת אוטומטית מהפרטים האישיים (${b.day}/${b.monthNum})">🎂 לחגוג ל${esc(b.shortName)} (${b.day}/${b.monthNum})</span>`;
     }
 
     function buildBirthdayWA(b) {
@@ -5994,6 +6151,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const initParts = getEventDateParts(ev);
       const siblings = getParallelSiblings(ev);
       const notesParsed = parseNotesField(ev.notes);
+      const autoBdays = computeAutoBirthdaysByRow(state.events).get(ev.row) || [];
       $('#drawerContent').innerHTML = `
         <div class="modal-head">
           <h2>${esc(ev.event || 'עריכת אירוע')}</h2>
@@ -6013,6 +6171,10 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         ${siblings.length ? `<div class="par-sibling-bar">
           <span>במקביל באותו יום:</span>
           ${siblings.map(s => `<button type="button" class="par-sibling-link" onclick="openDetailDrawer(${s.row})">${esc(s.event)} ↗</button>`).join('')}
+        </div>` : ''}
+        ${autoBdays.length ? `<div class="card" style="padding:10px 12px;margin-bottom:12px;background:var(--surface-subtle)">
+          <div style="font-size:.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px">תזכורת ימי הולדת מאז המפגש הקודם (אוטומטי):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">${autoBdays.map(formatAutoBirthdayPillHtml).join('')}</div>
         </div>` : ''}
         ${helperOnly ? `<div class="card" style="padding:10px 12px;margin-bottom:12px;background:var(--surface-subtle);font-size:.82rem;color:var(--ink-muted)">
           <div style="font-weight:700;color:var(--ink);margin-bottom:4px">מצב עוזר מדריך — עדכון שיבוצים והוצאות בלבד</div>

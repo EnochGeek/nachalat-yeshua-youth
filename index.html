@@ -1053,6 +1053,17 @@
     }
     .cal-bar-arrow { font-size: 0.62rem; opacity: 0.65; flex-shrink: 0; }
     .cal-chip.major { background: var(--gold-soft); color: var(--gold); }
+    .cal-chip.cal-bday {
+      background: linear-gradient(135deg, rgba(255, 55, 95, 0.14), rgba(191, 90, 242, 0.14));
+      color: #C2185B;
+      border: 1px solid rgba(255, 55, 95, 0.30);
+      font-weight: 700;
+    }
+    html[data-theme="dark"] .cal-chip.cal-bday {
+      background: linear-gradient(135deg, rgba(255, 55, 95, 0.22), rgba(191, 90, 242, 0.22));
+      color: #FF829B;
+      border-color: rgba(255, 130, 155, 0.35);
+    }
 
     /* ===== Apple Health / Wallet Inspired KPI Cards & Progress Bar ===== */
     .kpi-row {
@@ -3880,6 +3891,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         return { ev, days, start: days[0], end: days[days.length - 1] };
       }).filter(Boolean);
 
+      // Precompute birthdays in this month
+      const bdayDayMap = {};
+      getAutoBirthdayPool().filter(b => b.month === meta.name && b.day >= 1 && b.day <= daysInMonth).forEach(b => {
+        (bdayDayMap[b.day] ||= []).push(b);
+      });
+
       const weeksHtml = weeks.map(weekSlots => {
         const validDays = weekSlots.filter(Boolean);
         const wMin = validDays[0], wMax = validDays[validDays.length - 1];
@@ -3905,8 +3922,25 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           });
         });
 
-        // Sort: longer multi-day spans first, then earlier start column
+        // Sort events: longer multi-day spans first, then earlier start column
         segs.sort((a, b) => (b.spanCols - a.spanCols) || (a.startCol - b.startCol));
+
+        // Add single-day birthday chips after events
+        validDays.forEach(d => {
+          const bList = bdayDayMap[d] || [];
+          const col = weekSlots.indexOf(d);
+          if (col === -1 || !bList.length) return;
+          bList.forEach(b => {
+            segs.push({
+              isBirthday: true,
+              bday: b,
+              startCol: col,
+              endCol: col,
+              spanCols: 1,
+              firstDay: d
+            });
+          });
+        });
 
         // Pack into non-overlapping horizontal lanes
         const lanes = [];
@@ -3929,13 +3963,20 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         const dayCellsHtml = weekSlots.map((d, dow) => {
           if (!d) return `<div class="cal-day outside" style="grid-column:${dow + 1}"></div>`;
           const list = dayMap[d] || [];
+          const hasBday = Boolean(bdayDayMap[d]?.length);
           const sel = state.calSelectedDay?.month === meta.name && state.calSelectedDay?.day === d;
-          return `<button type="button" class="cal-day ${list.length ? 'has-event' : ''} ${d === todayDay ? 'is-today' : ''} ${sel ? 'selected' : ''}" style="grid-column:${dow + 1}" onclick="selectCalDay('${meta.name}',${d})">
+          return `<button type="button" class="cal-day ${(list.length || hasBday) ? 'has-event' : ''} ${d === todayDay ? 'is-today' : ''} ${sel ? 'selected' : ''}" style="grid-column:${dow + 1}" onclick="selectCalDay('${meta.name}',${d})">
             <div class="cal-num num"><span>${d}</span>${list.length > 1 ? `<span class="cal-par-badge">×${list.length}</span>` : ''}</div>
           </button>`;
         }).join('');
 
         const barsHtml = segs.map(seg => {
+          if (seg.isBirthday) {
+            const b = seg.bday;
+            return `<button type="button" class="cal-chip cal-bar cal-bday" style="grid-column:${seg.startCol + 1} / ${seg.endCol + 2};grid-row:${seg.lane + 2}" title="יום הולדת ל${esc(b.fullName)} (${b.day}/${b.monthNum})" onclick="selectCalDay('${meta.name}',${seg.firstDay})">
+              <span>🎂 ${esc(b.shortName)}</span>
+            </button>`;
+          }
           const evCls = eventColorClass(seg.ev) || 'ev-neutral';
           const barCls = [
             'cal-chip', 'cal-bar', evCls,
@@ -3956,6 +3997,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       const selDay = state.calSelectedDay?.day;
       const selEvents = (selDay && dayMap[selDay]) ? dayMap[selDay] : [];
+      const selBdays = (selDay && bdayDayMap[selDay]) ? bdayDayMap[selDay] : [];
 
       return `
         <div class="cal-layout">
@@ -3972,6 +4014,19 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div class="cal-weeks">${weeksHtml}</div>
           </div>
           <aside class="cal-side">
+            ${selBdays.length ? `
+              <div style="margin-bottom:${selEvents.length ? '14px' : '0'};padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(255,55,95,0.08),rgba(191,90,242,0.08));border:1px solid rgba(255,55,95,0.22)">
+                <div style="font-size:.78rem;font-weight:700;color:#C2185B;margin-bottom:6px">🎂 ימי הולדת ב-${selDay} ב${meta.name}</div>
+                <div style="display:grid;gap:6px">
+                  ${selBdays.map(b => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem">
+                      <span><strong>${esc(b.fullName)}</strong>${b.grade ? ` <span style="color:var(--ink-muted)">(${esc(b.grade)})</span>` : ''}</span>
+                      <a class="btn btn-outline btn-xs" href="${buildBirthdayWA({ name: b.fullName })}" target="_blank" rel="noopener">וואטסאפ</a>
+                    </div>`).join('')}
+                </div>
+              </div>
+              ${selEvents.length ? '<hr style="border:none;border-top:1px solid var(--border);margin:0 0 12px"/>' : ''}
+            ` : ''}
             ${selEvents.length ? (() => {
               const autoBdaysMap = computeAutoBirthdaysByRow(state.events);
               return selEvents.map(ev => {
@@ -3999,11 +4054,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                   </div>
                 </div>`;
             }).join('<hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>');
-            })() : `
+            })() : (!selBdays.length ? `
               <div style="text-align:center;padding:24px 8px;color:var(--ink-muted);font-size:.84rem">
                 <strong>${selDay ? `${selDay} ב${meta.name}` : meta.name}</strong>
                 <p style="margin:4px 0 0">בחודש זה יש ${monthEvs.length} אירועים. לחצו על יום מסומן לצפייה ועריכה.</p>
-              </div>`}
+              </div>` : '')}
           </aside>
         </div>`;
     }

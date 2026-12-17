@@ -680,45 +680,48 @@ function handleAddRow(payload) {
  */
 function sortCurrentYearSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('תשפ״ז') || ss.getActiveSheet();
-  const year = sheet.getName();
-  const startYear = YEAR_START_MAP[year] || 2026;
-  const values = sheet.getDataRange().getValues();
-  if (values.length < 3) return;
-  const cols = mapColumns(values[0]);
+  const years = getYearSheets(ss);
+  years.forEach(year => {
+    const sheet = ss.getSheetByName(year);
+    if (!sheet) return;
+    const startYear = YEAR_START_MAP[year] || 2026;
+    const values = sheet.getDataRange().getValues();
+    if (values.length < 3) return;
+    const cols = mapColumns(values[0]);
 
-  let currentMonth = '';
-  let seenAugust = false;
-  let lastEventRow = values.length;
-  const items = [];
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    const joined = row.join(' ');
-    if (
-      (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) ||
-      joined.indexOf('תקציב מתוכנן') !== -1 ||
-      joined.indexOf('תקציב ספייר') !== -1
-    ) {
-      lastEventRow = i;
-      break;
+    let currentMonth = '';
+    let seenAugust = false;
+    const items = [];
+    for (let i = 1; i < values.length; i++) {
+      const row = values[i];
+      const joined = row.join(' ');
+      if (
+        (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) ||
+        joined.indexOf('תקציב מתוכנן') !== -1 ||
+        joined.indexOf('תקציב ספייר') !== -1
+      ) {
+        break;
+      }
+      const mRaw = cols.month !== -1 ? String(row[cols.month] || '').trim() : '';
+      if (MONTHS_MAP[mRaw]) {
+        currentMonth = mRaw;
+        if (mRaw === 'אוגוסט') seenAugust = true;
+      }
+      let dRaw = cols.date !== -1 ? String(row[cols.date] || '').trim() : '';
+      if (/^\d+\.0$/.test(dRaw)) dRaw = dRaw.slice(0, -2);
+      const iso = (currentMonth && dRaw)
+        ? parseIsoDate(currentMonth, dRaw, startYear, seenAugust && currentMonth === 'ספטמבר')
+        : null;
+      if (cols.month !== -1 && !mRaw && currentMonth && (dRaw || (cols.event !== -1 && row[cols.event]))) {
+        row[cols.month] = currentMonth;
+      }
+      items.push({ iso: iso || '9999-99-99', origIdx: i, row: row });
     }
-    const mRaw = cols.month !== -1 ? String(row[cols.month] || '').trim() : '';
-    if (MONTHS_MAP[mRaw]) {
-      currentMonth = mRaw;
-      if (mRaw === 'אוגוסט') seenAugust = true;
-    }
-    let dRaw = cols.date !== -1 ? String(row[cols.date] || '').trim() : '';
-    if (/^\d+\.0$/.test(dRaw)) dRaw = dRaw.slice(0, -2);
-    const iso = (currentMonth && dRaw)
-      ? parseIsoDate(currentMonth, dRaw, startYear, seenAugust && currentMonth === 'ספטמבר')
-      : null;
-    if (cols.month !== -1 && !mRaw && currentMonth) row[cols.month] = currentMonth;
-    items.push({ iso: iso || '9999-99-99', origIdx: i, row: row });
-  }
-  if (!items.length) return;
-  items.sort((a, b) => a.iso !== b.iso ? a.iso.localeCompare(b.iso) : (a.origIdx - b.origIdx));
-  const sortedRows = items.map(x => x.row);
-  sheet.getRange(2, 1, sortedRows.length, values[0].length).setValues(sortedRows);
+    if (!items.length) return;
+    items.sort((a, b) => a.iso !== b.iso ? a.iso.localeCompare(b.iso) : (a.origIdx - b.origIdx));
+    const sortedRows = items.map(x => x.row);
+    sheet.getRange(2, 1, sortedRows.length, values[0].length).setValues(sortedRows);
+  });
 }
 
 function handleDeleteRow(payload) {

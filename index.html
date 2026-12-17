@@ -4451,7 +4451,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
     }
 
     function formatAutoBirthdayPillHtml(b) {
-      return `<span class="tag tag-bday" title="תזכורת אוטומטית מהפרטים האישיים (${b.day}/${b.monthNum})">🎂 לחגוג ל${esc(b.shortName)} (${b.day}/${b.monthNum})</span>`;
+      return `<span class="tag tag-bday" title="תזכורת יום הולדת (${b.day}/${b.monthNum})">🎂 ${esc(b.shortName)} (${b.day}/${b.monthNum})</span>`;
     }
 
     function buildBirthdayWA(b) {

@@ -514,6 +514,42 @@ function computeRowIsoDate(sheet, yearName, targetRowNum) {
   return calYear + '-' + (mNum < 10 ? '0' : '') + mNum + '-' + (day < 10 ? '0' : '') + day;
 }
 
+function findChronologicalInsertRow(values, cols, targetIso, startYear, skipRowNum) {
+  let currentMonth = '';
+  let seenAugust = false;
+  for (let i = 1; i < values.length; i++) {
+    const rowNum = i + 1;
+    if (skipRowNum && rowNum === skipRowNum) continue;
+    const row = values[i];
+    const joined = row.join(' ');
+    if (
+      (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) ||
+      joined.indexOf('תקציב מתוכנן') !== -1 ||
+      joined.indexOf('תקציב ספייר') !== -1
+    ) {
+      return { insertRow: rowNum, inheritedMonthAtInsert: '' };
+    }
+    const mRaw = cols.month !== -1 ? String(row[cols.month] || '').trim() : '';
+    if (MONTHS_MAP[mRaw]) {
+      currentMonth = mRaw;
+      if (mRaw === 'אוגוסט') seenAugust = true;
+    }
+    let dRaw = cols.date !== -1 ? String(row[cols.date] || '').trim() : '';
+    if (/^\d+\.0$/.test(dRaw)) dRaw = dRaw.slice(0, -2);
+    if (targetIso && currentMonth && dRaw) {
+      const rowIso = parseIsoDate(currentMonth, dRaw, startYear, seenAugust && currentMonth === 'ספטמבר');
+      if (rowIso && rowIso > targetIso) {
+        const nextRowHasBlankMonth = cols.month !== -1 && !mRaw;
+        return {
+          insertRow: rowNum,
+          inheritedMonthAtInsert: nextRowHasBlankMonth ? currentMonth : ''
+        };
+      }
+    }
+  }
+  return { insertRow: values.length + 1, inheritedMonthAtInsert: '' };
+}
+
 function handleUpdateRow(payload) {
   const role = getTokenRole(payload.token);
   if (role !== 'staff' && role !== 'helper') {
@@ -549,6 +585,7 @@ function handleUpdateRow(payload) {
     };
 
     if (role === 'staff') {
+      setIfMapped(cols.month, data.month);
       setIfMapped(cols.date, data.date);
       setIfMapped(cols.event, data.event);
       setIfMapped(cols.speaker, data.speaker);
@@ -562,6 +599,21 @@ function handleUpdateRow(payload) {
     setIfMapped(cols.other, data.otherRaw);
     setIfMapped(cols.copay, data.copayRaw);
     setIfMapped(cols.classification, data.classification);
+
+    if (role === 'staff' && (data.date !== undefined || data.month !== undefined)) {
+      const targetIso = computeRowIsoDate(sheet, year, rowNum);
+      if (targetIso) {
+        const startYear = YEAR_START_MAP[year] || 2026;
+        const values = sheet.getDataRange().getValues();
+        const dest = findChronologicalInsertRow(values, cols, targetIso, startYear, rowNum);
+        if (dest.insertRow !== rowNum && dest.insertRow !== rowNum + 1) {
+          if (dest.inheritedMonthAtInsert && cols.month !== -1) {
+            sheet.getRange(dest.insertRow, cols.month + 1).setValue(dest.inheritedMonthAtInsert);
+          }
+          sheet.moveRows(sheet.getRange(rowNum, 1), dest.insertRow);
+        }
+      }
+    }
 
     return { ok: true, message: 'השינויים נשמרו בהצלחה ב-Google Sheets!' };
   } finally {
@@ -586,16 +638,13 @@ function handleAddRow(payload) {
 
     const values = sheet.getDataRange().getValues();
     const cols = mapColumns(values[0]);
+    const startYear = YEAR_START_MAP[year] || 2026;
+    const targetIso = data.isoDate || parseIsoDate(data.month, data.date, startYear, false);
 
-    // מציאת מיקום הכנסה לפני שורות סיכום התקציב בתחתית
-    let insertRow = values.length + 1;
-    for (let i = 1; i < values.length; i++) {
-      const joined = values[i].join(' ');
-      if (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) {
-        insertRow = i + 1;
-        sheet.insertRowBefore(insertRow);
-        break;
-      }
+    const pos = findChronologicalInsertRow(values, cols, targetIso, startYear, null);
+    const insertRow = pos.insertRow;
+    if (insertRow <= values.length) {
+      sheet.insertRowBefore(insertRow);
     }
 
     const numCols = Math.max(values[0].length, 13);
@@ -616,10 +665,60 @@ function handleAddRow(payload) {
     put(cols.notes, data.notes || '');
 
     sheet.getRange(insertRow, 1, 1, numCols).setValues([newRow]);
-    return { ok: true, row: insertRow, message: 'האירוע נוסף בהצלחה לגיליון!' };
+    if (pos.inheritedMonthAtInsert && cols.month !== -1) {
+      sheet.getRange(insertRow + 1, cols.month + 1).setValue(pos.inheritedMonthAtInsert);
+    }
+    return { ok: true, row: insertRow, message: 'האירוע נוסף בהצלחה לגיליון לפי סדר התאריכים!' };
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * פונקציית עזר חד-פעמית לסידור שורות קיימות בגיליון לפי סדר התאריכים.
+ * ניתן להריץ ישירות מתוך עורך Apps Script.
+ */
+function sortCurrentYearSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('תשפ״ז') || ss.getActiveSheet();
+  const year = sheet.getName();
+  const startYear = YEAR_START_MAP[year] || 2026;
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 3) return;
+  const cols = mapColumns(values[0]);
+
+  let currentMonth = '';
+  let seenAugust = false;
+  let lastEventRow = values.length;
+  const items = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const joined = row.join(' ');
+    if (
+      (joined.indexOf('סיכום') !== -1 && joined.indexOf('תקציב') !== -1) ||
+      joined.indexOf('תקציב מתוכנן') !== -1 ||
+      joined.indexOf('תקציב ספייר') !== -1
+    ) {
+      lastEventRow = i;
+      break;
+    }
+    const mRaw = cols.month !== -1 ? String(row[cols.month] || '').trim() : '';
+    if (MONTHS_MAP[mRaw]) {
+      currentMonth = mRaw;
+      if (mRaw === 'אוגוסט') seenAugust = true;
+    }
+    let dRaw = cols.date !== -1 ? String(row[cols.date] || '').trim() : '';
+    if (/^\d+\.0$/.test(dRaw)) dRaw = dRaw.slice(0, -2);
+    const iso = (currentMonth && dRaw)
+      ? parseIsoDate(currentMonth, dRaw, startYear, seenAugust && currentMonth === 'ספטמבר')
+      : null;
+    if (cols.month !== -1 && !mRaw && currentMonth) row[cols.month] = currentMonth;
+    items.push({ iso: iso || '9999-99-99', origIdx: i, row: row });
+  }
+  if (!items.length) return;
+  items.sort((a, b) => a.iso !== b.iso ? a.iso.localeCompare(b.iso) : (a.origIdx - b.origIdx));
+  const sortedRows = items.map(x => x.row);
+  sheet.getRange(2, 1, sortedRows.length, values[0].length).setValues(sortedRows);
 }
 
 function handleDeleteRow(payload) {

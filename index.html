@@ -1286,6 +1286,17 @@
       background: linear-gradient(180deg, #EEF2FC 0%, #E5EBF9 100%);
       border-top-color: color-mix(in srgb, var(--accent) 22%, var(--border-strong));
       border-bottom-color: color-mix(in srgb, var(--accent) 36%, var(--border-strong));
+      padding-inline: 7px;
+    }
+    .schedule-month-table td {
+      padding-inline: 7px;
+    }
+    .mob-sec-notes .tag,
+    .tag-bday {
+      max-width: 100%;
+      white-space: normal;
+      line-height: 1.25;
+      text-align: start;
     }
     .budget-month-table thead th {
       background: linear-gradient(180deg, #F6F3EC 0%, #EFECE3 100%);
@@ -3764,7 +3775,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
 
       return `<div id="scheduleStickySentinel" class="budget-sticky-sentinel"></div>
         <div id="scheduleTableWrap" class="month-split-wrap schedule-table-wrap"><table class="month-table schedule-month-table">
-        <colgroup><col style="width:9%"/><col style="width:14%"/><col style="width:9%"/><col style="width:17%"/><col style="width:11%"/><col style="width:11%"/><col style="width:11%"/><col style="width:9%"/><col style="width:9%"/></colgroup>
+        <colgroup><col style="width:7%"/><col style="width:12%"/><col style="width:7%"/><col style="width:17%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/><col style="width:9%"/><col style="width:18%"/></colgroup>
         <thead><tr>
           <th>תאריך</th><th>אירוע</th><th>דובר</th><th>תוכן</th><th>עוזרי מדריך</th><th>הכנת אוכל</th><th>שטיפת כלים</th><th>סה״כ הוצאה</th><th>הערות</th>
         </tr></thead><tbody>${bodyRows.join('')}</tbody></table></div>`;

@@ -5180,13 +5180,12 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
         </div>
 
         ${filtered.length ? `<div class="card"><div class="table-scroll"><table>
-          <colgroup><col style="width:5%"/><col style="width:13%"/><col style="width:18%"/><col style="width:8%"/><col style="width:32%"/><col style="width:14%"/><col style="width:10%"/></colgroup>
+          <colgroup><col style="width:5%"/><col style="width:14%"/><col style="width:20%"/><col style="width:9%"/><col style="width:36%"/><col style="width:16%"/></colgroup>
           <thead><tr>
-          <th>#</th><th>תאריך</th><th>שם</th><th>כיתה</th><th>מפגש / הערה</th><th>סטטוס</th><th>חגגנו</th>
+          <th>#</th><th>תאריך</th><th>שם</th><th>כיתה</th><th>מפגש / הערה</th><th>סטטוס</th>
         </tr></thead><tbody>${filtered.map((b, i) => {
           const isNext = nextB && nextB.id === b.id;
           const isPast = Boolean(b.isoDate && b.isoDate < tIso);
-          const isDone = Boolean(state.celebratedBirthdays[b.id]);
           const gCls = gradeColorClass(b.grade);
           const ro = isHelperMode();
           const rowClick = ro ? '' : (b.personId ? `openPersonDrawer('${b.personId}')` : (b.eventRow ? `openDetailDrawer(${b.eventRow})` : ''));
@@ -5196,12 +5195,9 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <td data-label="שם"><strong class="youth-name">${esc(b.name)}</strong></td>
             <td data-label="כיתה">${b.grade ? `<span class="grade-pill ${gCls}">${esc(b.grade)}</span>` : '<span style="color:var(--ink-faint)">—</span>'}</td>
             <td data-label="מפגש / הערה" data-full="1" style="color:var(--ink-muted)">${[b.eventName, b.note].filter(Boolean).map(esc).join(' · ') || '—'}</td>
-            <td data-label="סטטוס" style="white-space:nowrap">${isNext ? `<span class="tag tag-next">הקרוב · ${esc(daysUntil(b.isoDate))}</span>` : (isPast ? '<span class="tag tag-muted">עבר</span>' : `<span class="tag tag-teal">${esc(daysUntil(b.isoDate))}</span>`)}</td>
-            <td data-label="חגגנו" onclick="event.stopPropagation()" style="white-space:nowrap">
-              ${ro
-                ? `<span class="tag ${isDone ? 'tag-ok' : 'tag-muted'}">${isDone ? 'נחגג ✓' : '—'}</span>`
-                : `<button class="btn ${isDone ? 'btn-primary' : 'btn-outline'} btn-xs" type="button" onclick="toggleBirthdayCelebrated('${b.id}')">${isDone ? 'נחגג ✓' : 'סמן'}</button>`}
-              ${!ro && b.source === 'custom' ? `<button class="btn btn-ghost btn-xs" type="button" style="color:var(--danger)" title="מחק" onclick="deleteCustomBirthday('${b.id}')">✕</button>` : ''}
+            <td data-label="סטטוס" style="white-space:nowrap">
+              ${isNext ? `<span class="tag tag-next">הקרוב · ${esc(daysUntil(b.isoDate))}</span>` : (isPast ? '<span class="tag tag-muted">עבר</span>' : `<span class="tag tag-teal">${esc(daysUntil(b.isoDate))}</span>`)}
+              ${!ro && b.source === 'custom' ? `<button class="btn btn-ghost btn-xs" type="button" style="color:var(--danger)" title="מחק" onclick="event.stopPropagation();deleteCustomBirthday('${b.id}')">✕</button>` : ''}
             </td>
           </tr>`;
         }).join('')}</tbody></table></div></div>` : `<div class="empty"><strong>אין ימי הולדת בחתך זה</strong></div>`}`;

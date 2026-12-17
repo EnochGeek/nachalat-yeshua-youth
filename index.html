@@ -5654,20 +5654,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       };
     }
 
-    const DEFAULT_COUNSELORS = ['חנוך', 'אמיל', 'מיכאל', 'נעמי'];
+    const DEFAULT_COUNSELORS = ['חנוך', 'אמיל', 'מיכל', 'רומי'];
+    const FEMALE_COUNSELORS = new Set(['מיכל', 'רומי', 'נעמי']);
 
     function getCounselorOptions() {
-      const seen = new Set(DEFAULT_COUNSELORS);
-      const list = [...DEFAULT_COUNSELORS];
-      (state.events || []).forEach(ev => {
-        const sp = String(ev.speaker || '').trim();
-        if (!sp || sp.includes('+') || sp.includes('/') || sp.includes(',')) return;
-        if (sp.split(/\s+/).length <= 2 && !seen.has(sp)) {
-          seen.add(sp);
-          list.push(sp);
-        }
-      });
-      return list;
+      return [...DEFAULT_COUNSELORS];
     }
 
     function extractAbsentNamesFromPhrase(phrase) {
@@ -5714,7 +5705,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       if (!names.length) return '';
       if (names.length === 1) {
         const n = names[0];
-        return `${n} ${n === 'נעמי' ? 'לא תהיה' : 'לא יהיה'}`;
+        return `${n} ${FEMALE_COUNSELORS.has(n) ? 'לא תהיה' : 'לא יהיה'}`;
       }
       if (names.length === 2) return `${names[0]} ו${names[1]} לא יהיו`;
       return `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]} לא יהיו`;
@@ -5736,7 +5727,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
       const baseOpts = getCounselorOptions();
       let selected = [...(initialList || [])];
       let isExpanded = Boolean(opts.expanded);
-      let customName = '';
 
       const render = () => {
         const allOpts = [...baseOpts];
@@ -5746,7 +5736,7 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
               <div class="picker-selected" style="flex:1">
                 ${selected.length
-                  ? selected.map(name => `<span class="picker-chip" style="background:var(--warn-soft);color:var(--warn)">${esc(name)} ${name === 'נעמי' ? 'לא תהיה' : 'לא יהיה'}<button type="button" data-rm-abs="${esc(name)}" title="הסר">✕</button></span>`).join('')
+                  ? selected.map(name => `<span class="picker-chip" style="background:var(--warn-soft);color:var(--warn)">${esc(name)} ${FEMALE_COUNSELORS.has(name) ? 'לא תהיה' : 'לא יהיה'}<button type="button" data-rm-abs="${esc(name)}" title="הסר">✕</button></span>`).join('')
                   : `<span class="picker-placeholder">כל המדריכים מגיעים (לא סומנה היעדרות)</span>`}
               </div>
               <button type="button" class="btn btn-outline btn-xs" data-toggle-abs>${isExpanded ? 'סגור רשימה ▴' : 'סמן מדריך שלא יהיה ▾'}</button>
@@ -5756,14 +5746,11 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
                 <div class="picker-grid">
                   ${allOpts.map(name => {
                     const isSel = selected.includes(name);
+                    const isFem = FEMALE_COUNSELORS.has(name);
                     return `<button type="button" class="picker-opt ${isSel ? 'selected' : ''}" data-abs-opt="${esc(name)}">
-                      <span>${isSel ? '✓ ' : ''}${esc(name)}</span><small>${isSel ? 'לא יהיה' : 'מגיע'}</small>
+                      <span>${isSel ? '✓ ' : ''}${esc(name)}</span><small>${isSel ? (isFem ? 'לא תהיה' : 'לא יהיה') : (isFem ? 'מגיעה' : 'מגיע')}</small>
                     </button>`;
                   }).join('')}
-                </div>
-                <div style="display:flex;gap:6px;margin-top:8px">
-                  <input type="text" class="picker-search" data-abs-custom value="${esc(customName)}" placeholder="הוסף שם מדריך אחר..." style="flex:1" />
-                  <button type="button" class="btn btn-outline btn-xs" data-abs-add style="height:32px">+ הוסף</button>
                 </div>
               </div>` : ''}
           </div>`;
@@ -5783,23 +5770,6 @@ window.NACHALAT_YOUTH_ROSTER = [{"id":"y_1","row":2,"firstName":"נועם","last
           else selected.push(val);
           render();
         }));
-        const cInp = container.querySelector('[data-abs-custom]');
-        if (cInp) {
-          cInp.addEventListener('input', e => { customName = e.target.value; });
-          cInp.addEventListener('keydown', e => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              container.querySelector('[data-abs-add]')?.click();
-            }
-          });
-        }
-        container.querySelector('[data-abs-add]')?.addEventListener('click', () => {
-          const clean = String(customName || '').trim();
-          if (!clean) return;
-          if (!selected.includes(clean)) selected.push(clean);
-          customName = '';
-          render();
-        });
       };
 
       render();
